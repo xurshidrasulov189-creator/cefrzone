@@ -353,7 +353,7 @@ button.stat{display:block;text-align:left;width:100%;min-height:0;font-weight:40
 {
 const $=s=>document.querySelector(s), app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const store={get(k,d){try{const v=localStorage.getItem('mls_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('mls_'+k,JSON.stringify(v));return true}catch(e){alertBox('Could not save: browser storage is full or blocked. Try smaller images.');return false}}};
+const store={get(k,d){try{const v=localStorage.getItem('czm_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('czm_'+k,JSON.stringify(v));return true}catch(e){alertBox('Could not save: browser storage is full or blocked. Try smaller images.');return false}}};
 
 /* ---------- sample pictures (simple SVG scenes) ---------- */
 /* ---------- built-in mocks (from the real exam-format videos) ---------- */
@@ -813,12 +813,12 @@ const IDB={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{const
 const rec=a=>({id:a.id,sid:a.sid||undefined,fbtok:a.fbtok||undefined,student:a.student,code:a.code,label:a.label||'',testId:a.testId,t:{title:a.t.title,p3:{topic:a.t.p3?.topic||''}},date:a.date,complete:a.complete,scores:a.scores,
  answers:a.answers.map(x=>({part:x.part,n:x.n,q:x.q,limit:x.limit,used:x.used||0,voiced:x.voiced??null,text:x.text||'',mime:x.mime||'',blob:x.blob||null}))});
 /* ---------- online results (Supabase) ---------- */
-const CLOUD_DEF={url:'https://mllfxpawvuzvdiuwqqsj.supabase.co',key:'sb_publishable_xln7VN0HZNuTGXXGTGK_1A_fsNyhF-q'};
+const CLOUD_DEF={url:'https://epsgyumoleqjxtngqhbl.supabase.co',key:'sb_publishable_18ua-ZYXAvFlKFLdUoX1aw_W3dlScvO'};
 const CLOUD=()=>{const c={...store.get('cloud',{})};const d=CLOUD_DEF.url.startsWith('__')?{url:'',key:''}:CLOUD_DEF;return{url:(c.url??d.url)||'',key:(c.key??d.key)||''}};
 const cloudOn=()=>{const c=CLOUD();return !!(c.url&&c.key)};
 async function rpc(fn,args){const c=CLOUD();const r=await fetch(c.url.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:Object.assign({'Content-Type':'application/json',apikey:c.key},c.key.startsWith('eyJ')?{Authorization:'Bearer '+c.key}:{}),body:JSON.stringify(args)});const t=await r.text();if(!r.ok){let m=t;try{m=JSON.parse(t).message||t}catch(e){}const er=new Error(m||('HTTP '+r.status));er.status=r.status;throw er}return t?JSON.parse(t):null}
-const tpw=()=>{try{return sessionStorage.getItem('mls_tp')||window.__tp||''}catch(e){return window.__tp||''}};
-function setTpw(v){try{v?sessionStorage.setItem('mls_tp',v):sessionStorage.removeItem('mls_tp')}catch(e){}window.__tp=v||''}
+const tpw=()=>{try{return sessionStorage.getItem('czm_tp')||window.__tp||''}catch(e){return window.__tp||''}};
+function setTpw(v){try{v?sessionStorage.setItem('czm_tp',v):sessionStorage.removeItem('czm_tp')}catch(e){}window.__tp=v||''}
 const blob2b64=bl=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(',')[1]||'');f.onerror=rej;f.readAsDataURL(bl)});
 async function cloudSend(a){const r=rec(a),audio=[];for(let i=0;i<r.answers.length;i++){const x=r.answers[i];if(x.blob)audio.push({n:i,mime:x.mime||x.blob.type,b64:await blob2b64(x.blob)})}
  const data={...r,pending:undefined,answers:r.answers.map(x=>({...x,blob:null}))};await rpc('submit_attempt',{p_id:a.id,p_data:data,p_audio:audio})}
@@ -862,10 +862,10 @@ async function finishAttempt(e,complete){
 async function reviewAttempt(id){let a=null;if(cloudOn()&&tpw()){app.innerHTML='<p class="note">'+T('Loading recordings…','Yozuvlar yuklanmoqda…')+'</p>'+skel(3)+skel(2);try{const d=await rpc('get_attempt',{pw:tpw(),p_id:id});if(d)a=fromCloud(d)}catch(e){alertBox('Could not load from the online store: '+e.message)}}if(!a)a=await IDB.get(id).catch(()=>null);
  if(a&&a.scores&&a.answers.some(x=>x.blob&&x.voiced==null)&&PARTS.some(P=>!a.scores.auto?.[P.p])){try{await addVoiced(a);for(const P of PARTS)if(!a.scores.auto[P.p])a.scores.auto[P.p]=autoPart(a.answers.filter(x=>x.part===P.p),P.max)}catch(e){}}if(!a)return go('teacher');a.t=a.t||{title:'Test',p3:{topic:''}};if(!a.scores)initScores(a);resultsView(a)}
 /* teacher access */
-const isT=()=>{try{return sessionStorage.getItem('mls_t')==='1'}catch(e){return !!window.__t}};
-function setT(v){try{v?sessionStorage.setItem('mls_t','1'):sessionStorage.removeItem('mls_t')}catch(e){}window.__t=v;if(!v)setRole(null);navUpdate()}
-const ROLE=()=>{try{return JSON.parse(sessionStorage.getItem('mls_role')||'null')||window.__role||null}catch(e){return window.__role||null}};
-function setRole(r){try{r?sessionStorage.setItem('mls_role',JSON.stringify(r)):sessionStorage.removeItem('mls_role')}catch(e){}window.__role=r||null}
+const isT=()=>{try{return sessionStorage.getItem('czm_t')==='1'}catch(e){return !!window.__t}};
+function setT(v){try{v?sessionStorage.setItem('czm_t','1'):sessionStorage.removeItem('czm_t')}catch(e){}window.__t=v;if(!v)setRole(null);navUpdate()}
+const ROLE=()=>{try{return JSON.parse(sessionStorage.getItem('czm_role')||'null')||window.__role||null}catch(e){return window.__role||null}};
+function setRole(r){try{r?sessionStorage.setItem('czm_role',JSON.stringify(r)):sessionStorage.removeItem('czm_role')}catch(e){}window.__role=r||null}
 const isAdm=()=>{const r=ROLE();return !r||r.admin!==false};
 async function hashPin(pin){const d='cz-mls:'+pin;try{const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(d));return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){let h=7;for(const c of d)h=(h*31+c.charCodeAt(0))>>>0;return 'x'+h}}
 function navUpdate(){const n=$('#hdrNav');if(!n)return;const map={plan:'learn',cards:'learn',ghub:'groups',stuhub:'groups',home:'home',check:'home',start:'home',practice:'learn',learn:'learn',topic:'learn',vocab:'learn',leaders:'leaders',account:'account',groups:'groups',teachers:'teachers',teacher:'teacher',review:'teacher',history:'teacher',editor:'editor',edit:'editor',settings:'settings',reading:'reading',rpart:'reading',rtest:'reading',rprem:'reading',listening:'listening',lpart:'listening',ltest:'listening',lres:'lres',rres:'rres',rpay:'rpay',wteach:'wteach',writing:'writing',wtask:'writing',wtest:'writing',wres:'writing',whist:'writing',wtpl:'writing',wdrill:'writing',wbuild:'writing',premium:'home',podcasts:'podcasts',pod:'podcasts',articles:'articles',article:'articles',grammar:'grammar',gram:'grammar',goal:'learn',month:'learn',pmock:'learn'},v=map[curView]||'home';if(window.hubTabs)hubTabs(curView);
@@ -958,10 +958,10 @@ function settingsView(){
  <p class="note">Get a key at <a href="https://platform.claude.com/settings/keys">platform.claude.com</a>; marking is billed to that account, roughly a few US cents per exam. The key stays in this browser only. Use it on the teacher's own computer, and don't put it on shared or student computers. Without a key you still get the automatic estimate and teacher marks.</p>
  <p class="note">Official format: Part 2 and Part 3 have 1 minute to prepare. Parts 1.1 and 1.2 have only a few seconds before you speak.</p>
  </div><div class="card row savebar"><button class="pri" id="sv">Save</button><button id="rs">Reset to exam defaults</button></div></div>`;
- $('#sv').onclick=()=>{for(const k of['prep11','prep12','prep2','prep3'])settings[k]=Math.max(0,Math.min(300,+$('#s_'+k).value||0));settings.rate=+$('#s_rate').value;settings.voice=$('#s_voice').checked?1:0;settings.skip=$('#s_skip').checked?1:0;settings.transcript=$('#s_tr').checked?1:0;settings.practice=$('#s_prac').checked?1:0;store.set('settings',settings);store.set('cloud',{url:$('#c_url').value.trim(),key:$('#c_key').value.trim()});const k=$('#s_key').value.trim();if(k)store.set('apikey',k);else{try{localStorage.removeItem('mls_apikey')}catch(e){}}store.set('brand',{city:$('#b_city').value.trim(),accent:$('#b_acc').value,name:$('#b_name').value.trim()||DEF_BRAND.name,sub:$('#b_sub').value.trim(),color:/^#[0-9a-f]{6}$/i.test($('#b_hex').value)?$('#b_hex').value:DEF_BRAND.color,logo:blogo,contact:$('#b_ct').value.trim()});applyBrand();alertBox('Settings saved.')};
+ $('#sv').onclick=()=>{for(const k of['prep11','prep12','prep2','prep3'])settings[k]=Math.max(0,Math.min(300,+$('#s_'+k).value||0));settings.rate=+$('#s_rate').value;settings.voice=$('#s_voice').checked?1:0;settings.skip=$('#s_skip').checked?1:0;settings.transcript=$('#s_tr').checked?1:0;settings.practice=$('#s_prac').checked?1:0;store.set('settings',settings);store.set('cloud',{url:$('#c_url').value.trim(),key:$('#c_key').value.trim()});const k=$('#s_key').value.trim();if(k)store.set('apikey',k);else{try{localStorage.removeItem('czm_apikey')}catch(e){}}store.set('brand',{city:$('#b_city').value.trim(),accent:$('#b_acc').value,name:$('#b_name').value.trim()||DEF_BRAND.name,sub:$('#b_sub').value.trim(),color:/^#[0-9a-f]{6}$/i.test($('#b_hex').value)?$('#b_hex').value:DEF_BRAND.color,logo:blogo,contact:$('#b_ct').value.trim()});applyBrand();alertBox('Settings saved.')};
  let blogo=BR().logo;$('#b_col').oninput=e=>$('#b_hex').value=e.target.value;$('#b_hex').oninput=e=>{if(/^#[0-9a-f]{6}$/i.test(e.target.value))$('#b_col').value=e.target.value};
  $('#b_logo').onchange=async e=>{const f=e.target.files[0];if(!f)return;blogo=f.type==='image/svg+xml'?await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)}):await shrinkPNG(f);$('#b_prev').innerHTML=mark({...BR(),logo:blogo},46)};
- $('#b_def').onclick=()=>{try{localStorage.removeItem('mls_brand')}catch(e){}applyBrand();settingsView()};
+ $('#b_def').onclick=()=>{try{localStorage.removeItem('czm_brand')}catch(e){}applyBrand();settingsView()};
  $('#b_rm').onclick=()=>{blogo='';$('#b_prev').innerHTML=mark({...BR(),logo:''},46)};
  $('#rs').onclick=()=>{settings={...DEF_SET};store.set('settings',settings);settingsView()};
  if(!isAdm()){app.querySelectorAll('h1,h2,.card').forEach(el=>{if(el.id==='tgCard'||el.closest('#tgCard')||el.nextElementSibling?.id==='tgCard')return;el.classList.add('hide')});const n=$('#tgCard .note');if(n)n.textContent=T('When one of your students finishes a mock, your own Telegram bot sends you their name and the test. Only your students, nobody else\'s.','Oʻquvchingiz mock topshirganda, Telegram botingiz sizga uning ismi va testini yuboradi. Faqat oʻz oʻquvchilaringiz haqida.')}
@@ -1014,7 +1014,7 @@ function shrink(f){return new Promise((res,rej)=>{const r=new FileReader();r.onl
 let BANK=null;
 async function bank(){if(BANK)return BANK;const r=await fetch('bank/bank.json?v=4');if(!r.ok)throw new Error('HTTP '+r.status);BANK=await r.json();return BANK}
 const ME=()=>store.get('student',null);
-const setMe=v=>{if(v)store.set('student',v);else{try{localStorage.removeItem('mls_student')}catch(e){}}};
+const setMe=v=>{if(v)store.set('student',v);else{try{localStorage.removeItem('czm_student')}catch(e){}}};
 const PNM={p11:'Part 1.1',p2:'Part 2',p3:'Part 3'};
 async function logAct(kind,ref,points){const m=ME();if(!m||!cloudOn())return 0;try{return await rpc('student_log',{p_sid:m.sid,p_pin:m.pin,p_kind:kind,p_ref:ref,p_points:points})}catch(e){if(/wrong pin/i.test(e.message)){setMe(null);alertBox(T('Please log in again.','Iltimos, qaytadan kiring.'))}return 0}}
 const doneLocal=()=>store.get('done',{});
@@ -1156,7 +1156,7 @@ async function accountView(){const me=ME();
  app.innerHTML=skel(3);const r=await myHw();if(!ME())return accountView();const B=await bank().catch(()=>null);
  const tName=id=>{const t=B?.topics.find(x=>x.id===id);return t?t.icon+' '+(LANG()==='en'?t.en:t.uz):id};
  const itemTxt=it=>it.type==='topic'?`${tName(it.topic)} · ${PNM[it.part]||it.part}`:it.type==='vocab'?`${tName(it.topic)} · ${T('vocabulary quiz (7/10)','lugʻat testi (7/10)')}`:it.type==='mock'?T('Take a full mock exam','Toʻliq mock imtihon topshirish'):'';
- const itemGo=it=>it.type==='topic'?`data-go="topic" data-id="${esc(it.topic)}|${esc(it.part)}"`:it.type==='vocab'?`data-go="topic" data-id="${esc(it.topic)}|vocab"`:'data-go="home"';
+ const itemGo=it=>it.type==='topic'?`data-go="topic" data-id="${esc(it.topic)}|${esc(it.part)}"`:it.type==='vocab'?`data-go="topic" data-id="${esc(it.topic)}|vocab"`:(IS_PREP?'onclick="window.open(\'https://xurshidrasulov189-creator.github.io/cefrzone/\',\'_blank\')"':'data-go="home"');
  const done=new Set(r?.done||[]);
  app.innerHTML=`<div style="max-width:820px;margin:0 auto"><div class="row" style="justify-content:space-between"><div><h1 style="margin-bottom:0">👤 ${esc(me.name)}</h1><p class="note" style="margin-top:4px;font-size:16px">${T('Group','Guruh')}: <b>${esc(r?.group||me.group||'')}</b></p></div><button id="logout">${T('Log out','Chiqish')}</button></div>
  <div class="stats"><div class="card stat" style="--c:var(--blue)"><div class="big2">${r?.week??'–'}</div><div class="note">${T('points this week','shu haftadagi ballar')}</div></div><div class="card stat" style="--c:var(--a2)"><div class="big2">${r?.total??'–'}</div><div class="note">${T('points in total','jami ballar')}</div></div><button class="card stat" data-go="leaders" style="--c:var(--c1)"><div class="big2">🏆</div><div class="note">${T('see the leaderboard','reytingni koʻrish')}</div></button></div>
@@ -1166,7 +1166,7 @@ async function accountView(){const me=ME();
   box.innerHTML=`<h2>Telegram</h2><div class="card">${t.linked?`<p style="margin-top:0"><b style="color:var(--ok)">✅ ${T('Telegram is connected.','Telegram ulangan.')}</b> ${T('After every mock exam your recordings and feedback come to your Telegram automatically.','Har bir mock imtihondan keyin yozuvlaringiz va feedback Telegramingizga avtomatik keladi.')}</p><button id="tgOff">${T('Disconnect','Uzish')}</button>`:`<p style="margin-top:0">${T('Connect your Telegram once: after every mock exam your recordings and feedback will come there automatically.','Telegramingizni bir marta ulang: har bir mock imtihondan keyin yozuvlaringiz va feedback u yerga avtomatik keladi.')}</p><div class="row"><a class="btn pri" id="tgCon" href="${u}" target="_blank" rel="noopener">✈️ ${T('Connect Telegram','Telegramga ulash')}</a><button id="tgChk">${T('I pressed Start','Start bosdim')}</button></div><p class="note">${T('In the bot press Start, then come back here.','Botda «Start» ni bosing, keyin shu yerga qayting.')}</p>`}</div>`;
   const c=$('#tgCon');if(c)c.onclick=e=>{if(tgOpen(u))e.preventDefault()};const k=$('#tgChk');if(k)k.onclick=()=>accountView();
   const o=$('#tgOff');if(o)o.onclick=async()=>{try{await rpc('student_tg_off',{p_sid:me.sid,p_pin:me.pin});store.set('tgok','');accountView()}catch(e){alertBox(e.message)}}})();
- $('#logout').onclick=()=>{setMe(null);try{localStorage.removeItem('mls_meCache')}catch(e){}navUpdate();go('learn')}}
+ $('#logout').onclick=()=>{setMe(null);try{localStorage.removeItem('czm_meCache')}catch(e){}navUpdate();go('learn')}}
 
 /* ---------- study plan, progress, recurring mistakes and word cards ---------- */
 const PCRIT=()=>[['fc',T('Fluency','Ravonlik'),'#14a39a'],['lr',T('Vocabulary','Soʻz boyligi'),'#9b4fc4'],['gra',T('Grammar','Grammatika'),'#f07a14'],['p',T('Pronunciation','Talaffuz'),'#2f6fd6']];
@@ -1314,8 +1314,8 @@ async function groupsView(){app.innerHTML=skel(4);if(!cloudOn()||!tpw()){app.inn
 
 
 /* ---------- Telegram Mini App ---------- */
-const inTG=/tgWebApp/.test(location.hash)||/tgWebApp/.test(sessionStorage.getItem('mls_tgh')||'');
-if(/tgWebApp/.test(location.hash))try{sessionStorage.setItem('mls_tgh',location.hash.slice(0,200))}catch(e){}
+const inTG=/tgWebApp/.test(location.hash)||/tgWebApp/.test(sessionStorage.getItem('czm_tgh')||'');
+if(/tgWebApp/.test(location.hash))try{sessionStorage.setItem('czm_tgh',location.hash.slice(0,200))}catch(e){}
 let TGA=null;
 const PARENT={tests:'home',grammar:'learn',gram:'grammar',articles:'tests',article:'articles',podcasts:'tests',pod:'podcasts',listening:'tests',lpart:'listening',ltest:'listening',lres:'teacher',premium:'home',goal:'plan',month:'plan',pmock:'learn',reading:'tests',rpart:'reading',rtest:'reading',rprem:'reading',rres:'teacher',rpay:'teacher',wteach:'teacher',writing:'tests',wtask:'writing',wtest:'writing',wres:'writing',whist:'writing',wtpl:'writing',wdrill:'writing',wbuild:'wdrill',plan:'learn',cards:'plan',ghub:'groups',stuhub:'groups',topic:'learn',vocab:'learn',practice:'learn',leaders:'learn',account:'learn',review:'teacher',history:'teacher',groups:'teacher',editor:'teacher',edit:'editor',settings:'teacher',check:'home',learn:'home',teacher:'home'};
 function tgSync(){if(!TGA)return;try{const bb=TGA.BackButton;if(exam||curView==='home')bb.hide();else bb.show();exam?TGA.enableClosingConfirmation():TGA.disableClosingConfirmation()}catch(e){}}

@@ -305,7 +305,7 @@ async function lsSubmit() {
   const E = LS.E; clearInterval(LS.timer); if (LS.au) LS.au.pause();
   const qs = lsQsOf(E), secs = Math.round((Date.now() - E.start) / 1000);
   E.score = qs.filter(q => lsOk(E.t, q, E.ans[q])).length; E.tot = qs.length; E.secs = secs; E.rev = true; E.when = Date.now();
-  try { localStorage.removeItem('mls_lscur') } catch (e) { }
+  try { localStorage.removeItem('czm_lscur') } catch (e) { }
   lsSaveLocal(E.t.id, E.mode, E.part, E.score, E.tot);
   const me = ME(); E.saved = null;
   if (me && cloudOn()) {

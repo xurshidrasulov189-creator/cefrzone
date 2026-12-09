@@ -168,7 +168,7 @@ RV.wtest = async function (id) {
   if (ME() && !wrPrem() && WR.me && WR.me.left <= 0) { app.innerHTML = wrLockHTML(T('Your free checks are used up', 'Bepul tekshiruvlar tugadi'), T(`Free students can check ${wrFreeN()} Writing texts. Premium gives feedback on every text, all templates and exercises.`, `Bepul tarifda ${wrFreeN()} ta Writing yozuvi tekshiriladi. Premium bilan har bir yozuvga feedback, barcha shablon va mashqlar ochiladi.`)); return }
   const key = n + ':' + mode + ':' + (k || ''), cur = store.get('wrcur', null), resume = cur && cur.key === key && (mode !== 'mock' || Date.now() - cur.start < 3600e3 + 600e3);
   const pre = store.get('wrpre', null); let ans = resume ? cur.ans : {};
-  if (pre && pre.key === key) { ans = Object.assign({}, ans, pre.ans); try { localStorage.removeItem('mls_wrpre') } catch (e) { } }
+  if (pre && pre.key === key) { ans = Object.assign({}, ans, pre.ans); try { localStorage.removeItem('czm_wrpre') } catch (e) { } }
   WR.E = { t, mode, k, key, cur: k || 't11', mv: 'p', ans, start: resume ? cur.start : Date.now(), help: false, back: mode === 'task' ? 'wtask' : 'writing', backId: k || undefined };
   app.innerHTML = `<div class="card" style="max-width:560px;margin:4vh auto;text-align:center"><p class="note">${T('The test is open.', 'Test ochiq.')}</p><button class="pri" id="wrBack">${T('Back to the test', 'Testga qaytish')}</button></div>`;
   $('#wrBack').onclick = () => wrRender();
@@ -275,7 +275,7 @@ async function wrSubmit() {
     const m = { login: T('Please log in again.', 'Iltimos, qaytadan kiring.'), limit: T(`Today's limit (${d.limit || ''}) is used up. Your text is kept: send it tomorrow.`, `Bugungi limit (${d.limit || ''} ta) tugadi. Matningiz saqlandi: ertaga yuboring.`), net: T('No internet connection. Your text is kept.', 'Internet aloqasi yoʻq. Matningiz saqlandi.'), short: T('The text is too short.', 'Matn juda qisqa.') }[d.error] || T('Feedback is busy right now. Your text is kept: try again in a minute.', 'Hozir band. Matningiz saqlandi: bir daqiqadan keyin qayta urinib koʻring.');
     alertBox(m); wrTick(); return;
   }
-  try { localStorage.removeItem('mls_wrcur') } catch (e) { }
+  try { localStorage.removeItem('czm_wrcur') } catch (e) { }
   wrMarkDone(t.id, E.mode, E.k, d.score, d.fb.level || d.fb.tasks?.[E.k]?.level);
   WR.me = null; RD.me = RD.me; wrClose();
   WR.R = { t: t.id, m: E.mode, k: E.k, answers: A, fb: d.fb, s: d.score, secs: Math.round((Date.now() - E.start) / 1000), at: new Date().toISOString(), left: d.left, premium: d.premium, back: E.back, backId: E.backId };

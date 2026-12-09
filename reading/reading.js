@@ -347,7 +347,7 @@ async function rdSubmit() {
   const E = RD.E; clearInterval(RD.timer);
   const qs = rdQsOf(E), secs = Math.round((Date.now() - E.start) / 1000);
   E.score = qs.filter(q => rdOk(E.t, q, E.ans[q])).length; E.tot = qs.length; E.secs = secs; E.rev = true; E.when = Date.now();
-  try { localStorage.removeItem('mls_rdcur') } catch (e) { }
+  try { localStorage.removeItem('czm_rdcur') } catch (e) { }
   rdSaveLocal(E.t.id, E.mode, E.part, E.score, E.tot);
   const me = ME(); E.saved = null;
   if (me && cloudOn()) {
@@ -494,7 +494,7 @@ function rdLogin() {
     try {
       const r = await rpc('student_signup', { p_phone: ph, p_name: name, p_pin: pin });
       setMe({ sid: r.sid, pin, name: r.name, group: r.group, phone: r.phone }); store.set('lastName', r.name); RD.me = null; navUpdate();
-      const next = store.get('afterLogin', null); try { localStorage.removeItem('mls_afterLogin') } catch (x) { }
+      const next = store.get('afterLogin', null); try { localStorage.removeItem('czm_afterLogin') } catch (x) { }
       if (next) return go(next);
       await accountView();
       if (r.new) { const c = document.createElement('div'); c.className = 'card'; c.style.cssText = 'margin:0 auto 16px;max-width:820px;border:2px solid var(--acc);background:#fdffe0'; c.innerHTML = '<b>🎉 ' + T('Account created.', 'Akkaunt yaratildi.') + '</b> ' + T('Remember your PIN: you log in with your phone number and PIN.', 'PIN ni eslab qoling: telefon raqam va PIN bilan kirasiz.'); app.prepend(c) }
