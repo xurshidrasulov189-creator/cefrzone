@@ -168,7 +168,7 @@ RV.gram = async function (arg) {
       ['gap', 'err'].forEach(t => x[t].forEach((q, j) => { n++; const el = box.querySelector(`[data-q="${t}${j}"]`), inp = el.querySelector('input'), ans = t === 'gap' ? q[1] : q[1], why = t === 'gap' ? q[2] : q[2], good = grOk(inp.value, ans); if (good) ok++;
         el.className = 'grq ' + (good ? 'ok' : 'bad'); el.querySelectorAll('.ans,.why').forEach(e => e.remove());
         el.insertAdjacentHTML('beforeend', `${good ? '' : `<span class="ans">✓ ${esc(ans.split('|')[0])}</span>`}<span class="why">${esc(why || '')}</span>`) }));
-      const pc = Math.round(ok / n * 100), prev = grDone()[id]?.ex; if (prev == null || pc > prev) grSave(id, 'ex', pc);
+      const pc = Math.round(ok / n * 100), prev = grDone()[id]?.ex; if (prev == null || pc > prev) grSave(id, 'ex', pc); if (window.exPts) exPts('grammar', id, Math.min(20, ok));
       $('#grScore').innerHTML = `${ok}/${n} · ${pc}% ${pc >= 70 ? '— ' + T('great, go on to Speaking!', 'aʼlo, Speakingga oʻting!') : '— ' + T('read the rule again and retry (70% needed).', 'qoidani qayta oʻqing va yana urinib koʻring (70% kerak).')}`;
       const s = app.querySelector('.grsteps'); if (s) s.outerHTML = steps();
       app.querySelectorAll('.grsteps [data-grs]').forEach(b => b.onclick = () => { step = b.dataset.grs; draw() });
