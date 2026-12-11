@@ -122,7 +122,7 @@ RV.pod = async function (id) {
         n++; if (good) ok++; q.classList.toggle('ok', good); q.classList.toggle('no', !good);
       });
       const p = Math.round(ok / n * 100); $('#pcRes').textContent = `${ok}/${n} · ${p}%`;
-      const D = pcDone(); if (!D[e.id] || D[e.id] < p) { D[e.id] = p; store.set('pcdone', D) }
+      const D = pcDone(); if (!D[e.id] || D[e.id] < p) { D[e.id] = p; store.set('pcdone', D) } if (window.exPts) exPts('podcast', e.id, Math.min(20, ok));
     };
   };
   app.querySelectorAll('.pctabs button').forEach(b => b.onclick = () => show(b.dataset.t));
@@ -135,7 +135,7 @@ function pcPrint(e) {
   const W = e.words, gaps = e.gap, mcq = e.mcq || [];
   const shuffled = W.map(w => w[3]).map((u, i) => [u, (i * 7 + 3) % W.length]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>CEFRprep Podcast ${e.lv} ${e.n} - ${esc(e.t)}</title><style>@page{size:A4;margin:14mm}body{font:12.5px/1.5 Onest,Arial,sans-serif;color:#0f2a4a}h1{font-size:21px;margin:0 0 4px;color:#0f2a4a}h2{font-size:16px;margin:16px 0 6px;color:#1b5fa8;border-bottom:2px solid #3ddc97;padding-bottom:3px;break-after:avoid}p{margin:0 0 7px}table{width:100%;border-collapse:collapse;margin:4px 0 10px}td,th{border:1px solid #d9c9e3;padding:4px 6px;text-align:left;vertical-align:top}.pb{break-before:page}.hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #340040;padding-bottom:6px;margin-bottom:10px}.ln{border-bottom:1px solid #bbb;height:22px}.box{background:#f1e6f7;padding:6px 10px;border-radius:6px}.mut{color:#6b5a73}</style></head><body>
-  <div class="hd"><div><h1>${esc(e.t)}</h1><div>${e.lv} · BBC Learning English — ${esc(e.s)}${e.len ? ' · ' + pcFmt(e.len) : ''}</div></div><div style="text-align:right"><b>CEFRprep</b><br>Podcasts</div></div>
+  <div class="hd"><div><h1>${esc(e.t)}</h1><div>${e.lv} · BBC Learning English — ${esc(e.s)}${e.len ? ' · ' + pcFmt(e.len) : ''}</div></div><div style="text-align:right"><b>CEFRprep</b><br><span style="font-size:9.5px;color:#5b6b80">by Xurshidbek Rasulov</span><br>Podcasts</div></div>
   <p class="box">▶ ${T('Watch', 'Tomosha')}: https://www.youtube.com/watch?v=${e.yt}<br>📄 ${T('Transcript and audio', 'Skript va audio')} (BBC): ${esc(e.bbc)}</p>
   <p>${esc(e.d)}</p>
   <h2>${T('Word list', 'Soʻzlar roʻyxati')}</h2><table><tr><th>${T('Word', 'Soʻz')}</th><th>${T('Meaning', 'Maʼnosi')}</th><th>Oʻzbekcha</th><th>${T('Example', 'Misol')}</th></tr>${W.map((w, j) => `<tr><td><b>${j < e.k ? '★ ' : ''}${esc(w[0])}</b><br><i>${esc(w[1])}</i></td><td>${esc(w[2])}</td><td><b>${esc(w[3])}</b></td><td><i>${esc(w[4])}</i></td></tr>`).join('')}</table>${e.k ? `<p class="mut">★ ${T('key words from the BBC episode', 'BBC epizodidagi asosiy soʻzlar')}</p>` : ''}
@@ -147,6 +147,6 @@ function pcPrint(e) {
   <div class="pb"></div><h2>${T('Answer key', 'Javoblar')}</h2><p><b>1.</b> ${W.map((w, j) => `${j + 1}–${'abcdefghij'[shuffled.indexOf(w[3])]}`).join(', ')}</p><p><b>2.</b> ${gaps.map((g, j) => `${j + 1}) ${esc(g[1])}`).join('; ')}</p>${mcq.length ? `<p><b>3.</b> ${mcq.map((m, j) => `${j + 1}) ${'abc'[m[2]]}`).join('; ')}</p>` : ''}
   <p class="mut" style="margin-top:20px">${T('Video, audio and transcript © BBC Learning English. Word list, Uzbek definitions and exercises © CEFRprep.', 'Video, audio va skript © BBC Learning English. Soʻzlar, oʻzbekcha izohlar va mashqlar © CEFRprep.')}</p></body></html>`;
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
-  f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
-  setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print() } catch (_) { const w = window.open('', '_blank'); if (w) { w.document.write(html); w.document.close() } } setTimeout(() => f.remove(), 60000) }, 600);
+  f.contentDocument.open(); f.contentDocument.write(window.wmHTML ? wmHTML(html) : html); f.contentDocument.close();
+  setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print() } catch (_) { const w = window.open('', '_blank'); if (w) { w.document.write(window.wmHTML ? wmHTML(html) : html); w.document.close() } } setTimeout(() => f.remove(), 60000) }, 600);
 }

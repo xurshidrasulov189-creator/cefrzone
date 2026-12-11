@@ -100,7 +100,7 @@ RV.articles = async function (lvl) {
   const allRead = Object.keys(done).length;
   const status = prem ? `<span class="pill rprem">⭐ Premium</span><span style="flex:1;min-width:220px">${T('All 150 articles are open for you.', 'Barcha 150 ta maqola siz uchun ochiq.')}</span>`
     : `<span class="pill">${T('Free plan', 'Bepul tarif')}</span><span style="flex:1;min-width:220px">${T(`The first ${AR_FREE} articles of each level are free. Premium opens all 150 articles, exercises and PDFs.`, `Har bir darajaning dastlabki ${AR_FREE} ta maqolasi bepul. Premium barcha 150 ta maqola, mashqlar va PDF ni ochadi.`)}</span><button class="pri" data-go="${me ? 'premium' : 'account'}">⭐ ${me ? T('Get Premium', 'Premium olish') : T('Log in', 'Kirish')}</button>`;
-  app.innerHTML = `<section class="rhero arhero"><div class="in"><h1>📰 <span>Articles</span></h1>
+  app.innerHTML = `<section class="rhero arhero"><div class="in"><h1>📰 <span>${T('Articles', 'Maqolalar')}</span></h1>
    <p>${T('Interesting articles written for B1, B2 and C1 learners. Tap a yellow word to see its meaning in Uzbek, listen to the text, learn the word list and check yourself with exercises.', 'B1, B2 va C1 oʻquvchilari uchun yozilgan qiziqarli maqolalar. Sariq soʻzni bossangiz, oʻzbekcha maʼnosi chiqadi. Matnni tinglang, soʻzlar roʻyxatini oʻrganing va mashqlar bilan oʻzingizni tekshiring.')}</p>
    <div class="facts"><div><b>150</b>${T('articles', 'maqola')}</div><div><b>3</b>${T('levels', 'daraja')}</div><div><b>${allRead}</b>${T('done by you', 'siz ishlagan')}</div></div></div></section>
   <div class="rstat"><div class="card" style="flex:1;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 18px">${status}</div></div>
@@ -204,7 +204,7 @@ RV.article = async function (id) {
     a.gap.forEach((g, k) => { const el = app.querySelector(`[data-q="gp${k}"]`), v = el.querySelector('select').value; mark(el, v.toLowerCase() === g[1].toLowerCase(), g[1]); el.querySelector('select').disabled = true });
     mw.forEach((wi, k) => { const el = app.querySelector(`[data-q="mt${k}"]`), v = el.querySelector('select').value; mark(el, v !== '' && +v === wi, a.w[wi][2]); el.querySelector('select').disabled = true });
     AR.E.checked = true;
-    const D = arDone(); if (!D[a.id] || D[a.id].s <= s) D[a.id] = { s, n, at: Date.now() }; store.set('arDone', D);
+    const D = arDone(); if (!D[a.id] || D[a.id].s <= s) D[a.id] = { s, n, at: Date.now() }; store.set('arDone', D); if (window.exPts) exPts('article', a.id, Math.min(20, s));
     $('#arRes').textContent = `${s}/${n} ${s === n ? '🎉' : s >= n * .7 ? '👍' : '📚'} ${s === n ? T('Excellent!', 'Aʼlo!') : s >= n * .7 ? T('Good work!', 'Yaxshi!') : T('Read the article again and try once more.', 'Maqolani yana bir oʻqing va qayta urinib koʻring.')}`;
     $('#arChk').classList.add('hide'); $('#arRst').classList.remove('hide');
     app.querySelector('[data-q="mc0"]').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -216,7 +216,7 @@ RV.article = async function (id) {
 function arPrint(a) {
   const lvl = a.id.split('-')[0], gapOpts = arShuffle(a.gap.map(g => g[1]), arSeed(a.id));
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>CEFRprep - ${esc(a.t)}</title><style>@page{size:A4;margin:15mm}body{font:12.5px/1.55 Onest,Arial,sans-serif;color:#0f2a4a}h1{font-size:22px;margin:4px 0 4px;color:#0f2a4a}h2{font-size:16px;margin:18px 0 6px;color:#1b5fa8;border-bottom:2px solid #3ddc97;padding-bottom:3px;break-after:avoid}.tx p{font:13.5px/1.7 Georgia,serif;margin:0 0 9px}table{width:100%;border-collapse:collapse}td{border:1px solid #e3d6ea;padding:5px 7px;vertical-align:top}.hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #340040;padding-bottom:6px}.o{margin-left:18px}.pb{break-before:page}.mut{color:#6f5f78}.bank span{display:inline-block;border:1px solid #c9b6d4;border-radius:6px;padding:1px 8px;margin:0 4px 4px 0;font-weight:700}</style></head><body>
-  <div class="hd"><div><div class="mut">Articles · ${AR_L[lvl].n} · ${esc(a.tp)} · ${a.n} words</div><h1>${esc(a.t)}</h1></div><div style="text-align:right"><b>CEFRprep</b><br>Articles</div></div>
+  <div class="hd"><div><div class="mut">Articles · ${AR_L[lvl].n} · ${esc(a.tp)} · ${a.n} words</div><h1>${esc(a.t)}</h1></div><div style="text-align:right"><b>CEFRprep</b><br><span style="font-size:9.5px;color:#5b6b80">by Xurshidbek Rasulov</span><br>Articles</div></div>
   <div class="tx">${a.p.map(p => `<p>${esc(p)}</p>`).join('')}</div>
   <h2>Word list · Soʻzlar roʻyxati</h2><table>${a.w.map(w => `<tr><td><b>${esc(w[0])}</b><br><i class="mut">${esc(w[1])}</i></td><td>${esc(w[2])}</td></tr>`).join('')}</table>
   <h2>1. Choose the correct answer</h2>${a.mc.map((q, k) => `<p><b>${k + 1}.</b> ${esc(q[0])}</p>${q[1].map((o, j) => `<p class="o"><b>${'ABCD'[j]}</b> ${esc(o)}</p>`).join('')}`).join('')}
@@ -226,6 +226,6 @@ function arPrint(a) {
   <h2>Answer key · Javoblar</h2><p><b>1.</b> ${a.mc.map((q, k) => `${k + 1} ${'ABCD'[q[2]]}`).join(' · ')} &nbsp; <b>2.</b> ${a.tf.map((q, k) => `${k + 1} ${arTF[q[1]]}`).join(' · ')} &nbsp; <b>3.</b> ${a.gap.map((g, k) => `${k + 1} ${esc(g[1])}`).join(' · ')}</p>
   </body></html>`;
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
-  f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
-  setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print() } catch (e) { const w = window.open('', '_blank'); if (w) { w.document.write(html); w.document.close() } } setTimeout(() => f.remove(), 60000) }, 400);
+  f.contentDocument.open(); f.contentDocument.write(window.wmHTML ? wmHTML(html) : html); f.contentDocument.close();
+  setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print() } catch (e) { const w = window.open('', '_blank'); if (w) { w.document.write(window.wmHTML ? wmHTML(html) : html); w.document.close() } } setTimeout(() => f.remove(), 60000) }, 400);
 }

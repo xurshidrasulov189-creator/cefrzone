@@ -19,15 +19,18 @@ async function pmState(force) {
 /* index of a topic in the bank: the first N topics are free */
 const pmTopicLocked = (B, id) => { const i = (B?.topics || []).findIndex(t => t.id === id); return i >= pmFreeN() && !pmIsPrem() };
 
-/* Premium plans: [{m: months, price}]. Discount is against paying the 1-month price every month. */
+/* Premium plans: [{m: months, price}] or [{d: days, price}] (e.g. 15 days). Discount is against paying the 30-day price for the same time. */
+const pmD = p => +(p && (p.d || p.m * 30)) || 0;
 const pmSom = n => String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' soʻm';
-function pmPlans() { const P = (PM.cfg?.plans || []).filter(p => p && p.m > 0 && p.price > 0).sort((a, b) => a.m - b.m); return P.length ? P : [{ m: 1, price: (typeof RD !== 'undefined' && RD.cfg?.price) || 0 }] }
-function pmDisc(p, P) { const b = (P || pmPlans()).find(x => x.m === 1); if (!b || p.m <= 1) return 0; return Math.max(0, Math.round((1 - p.price / (b.price * p.m)) * 100)) }
+function pmPlans() { const P = (PM.cfg?.plans || []).filter(p => p && pmD(p) > 0 && p.price > 0).sort((a, b) => pmD(a) - pmD(b)); return P.length ? P : [{ m: 1, price: (typeof RD !== 'undefined' && RD.cfg?.price) || 0 }] }
+function pmDisc(p, P) { const b = (P || pmPlans()).find(x => pmD(x) === 30); if (!b || pmD(p) <= 30) return 0; return Math.max(0, Math.round((1 - p.price / (b.price * pmD(p) / 30)) * 100)) }
 const pmMon = m => m === 1 ? T('1 month', '1 oy') : T(m + ' months', m + ' oy');
-function pmSel() { const P = pmPlans(), m = +store.get('pmPlan', 0); return P.find(p => p.m === m) || P.find(p => p.m === 3) || P[P.length - 1] }
+const pmPer = p => pmD(p) === 30 ? pmSom(p.price) + ' / ' + T('month', 'oy') : pmSom(p.price) + ' / ' + pmLen(p);
+const pmLen = p => { const d = pmD(p); return d % 30 ? T(d + ' days', d + ' kun') : pmMon(d / 30) };
+function pmSel() { const P = pmPlans(), d = +store.get('pmPlanD', 0) || +store.get('pmPlan', 0) * 30; return P.find(p => pmD(p) === d) || P.find(p => pmD(p) === 90) || P[P.length - 1] }
 function pmPlansHTML(sel) { const P = pmPlans(), best = P.reduce((a, p) => pmDisc(p, P) > pmDisc(a, P) ? p : a, P[0]);
-  return `<div class="pmplans">${P.map(p => { const d = pmDisc(p, P); return `<button type="button" class="pmpl ${p.m === sel.m ? 'on' : ''}" data-pm="${p.m}"><span class="rd"></span><span class="pn">${pmMon(p.m)}${d ? `<span class="pmdisc">−${d}%</span>` : ''}${p === best && d ? `<span class="pmbest">${T('best value', 'eng foydali')}</span>` : ''}<small>${p.m > 1 ? T(`${pmSom(Math.round(p.price / p.m / 1000) * 1000)} a month`, `oyiga ${pmSom(Math.round(p.price / p.m / 1000) * 1000)}`) + (d ? ` · ${T('you save', 'tejaysiz')} ${pmSom(P.find(x => x.m === 1).price * p.m - p.price)}` : '') : p.m * 30 + ' ' + T('days', 'kun')}</small></span><span class="pp">${pmSom(p.price)}</span></button>` }).join('')}</div>` }
-function pmBindPlans(root, onPick) { root.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { store.set('pmPlan', +b.dataset.pm); root.querySelectorAll('[data-pm]').forEach(x => x.classList.toggle('on', x === b)); onPick && onPick(pmSel()) }) }
+  return `<div class="pmplans">${P.map(p => { const d = pmDisc(p, P); return `<button type="button" class="pmpl ${pmD(p) === pmD(sel) ? 'on' : ''}" data-pm="${pmD(p)}"><span class="rd"></span><span class="pn">${pmLen(p)}${d ? `<span class="pmdisc">−${d}%</span>` : ''}${p === best && d ? `<span class="pmbest">${T('best value', 'eng foydali')}</span>` : ''}<small>${pmD(p) > 30 ? T(`${pmSom(Math.round(p.price / (pmD(p) / 30) / 1000) * 1000)} a month`, `oyiga ${pmSom(Math.round(p.price / (pmD(p) / 30) / 1000) * 1000)}`) + (d ? ` · ${T('you save', 'tejaysiz')} ${pmSom(Math.round(P.find(x => pmD(x) === 30).price * pmD(p) / 30 - p.price))}` : '') : pmD(p) < 30 ? T('Try Premium at a low price', 'Premiumni arzon narxda sinab koʻring') : pmD(p) + ' ' + T('days', 'kun')}</small></span><span class="pp">${pmSom(p.price)}</span></button>` }).join('')}</div>` }
+function pmBindPlans(root, onPick) { root.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { store.set('pmPlanD', +b.dataset.pm); root.querySelectorAll('[data-pm]').forEach(x => x.classList.toggle('on', x === b)); onPick && onPick(pmSel()) }) }
 
 (function () {
   const s = document.createElement('style');
@@ -59,14 +62,51 @@ function pmBindPlans(root, onPick) { root.querySelectorAll('[data-pm]').forEach(
 .pmx td{padding:7px 6px;border-top:1px solid var(--line);vertical-align:top}.pmx td:nth-child(n+2){text-align:center;font-weight:700;font-size:12px;width:24%}.pmx td:nth-child(3){background:#fbf6ff}
 .pmx td.ok{color:#0b7a4f}.pmx td.no{color:#b3a6ba}
 .pmhero{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,#340040,#5d1a70);color:#fff;border-radius:22px;padding:18px 22px;margin-top:14px}.pmhero b{font-size:19px}.pmhero .note{color:#e9d8f0;margin:2px 0 0}
+.pmw{max-width:1040px;margin:0 auto}.pmhd h1{margin:0 0 2px}.pmhd .note{margin:0;font-size:17px}
+.pmok{margin-top:14px!important;text-align:center;border:2px solid var(--acc)!important}
+.pmgrid{display:grid;grid-template-columns:330px 1fr;grid-template-areas:"tour ben" "tour mine" "tour buy";grid-template-rows:auto auto 1fr;gap:16px 22px;margin-top:16px;align-items:start}
+.pmtw{grid-area:tour;position:sticky;top:12px}.pmben{grid-area:ben}.pmmw{grid-area:mine}.pmbx{grid-area:buy;margin:0!important}
+.pmben{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pmb{display:flex;gap:12px;align-items:flex-start;background:var(--card,#fff);border:1px solid var(--line);border-radius:18px;padding:14px}
+.pmb .ic,.pmmc .ic,.pmshi{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;background:var(--mint-s,#fbf6ff);color:var(--mint-d,var(--plum));font-size:22px}
+.pmb b{display:block;font-size:16.5px;line-height:1.25}.pmb small{display:block;color:var(--mut);font-size:14px;line-height:1.35;margin-top:3px}
+.pmmine{margin:0!important;padding:16px!important}.pmmine h3{margin:0 0 10px;font-size:17px}
+.pmmg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pmmc{display:flex;align-items:center;gap:10px;border-radius:14px;background:var(--card2,#fbf6ff);border:1px solid var(--line);padding:8px 10px;font-size:13.5px;line-height:1.2}
+.pmmc .ic{width:34px;height:34px;border-radius:10px;font-size:17px}.pmmc .tx{display:block;min-width:0}.pmmc .tx b{display:block;font-size:21px;font-weight:800;line-height:1.1}.pmmc .tx span{display:block}
+.pmtour{position:relative;width:100%;aspect-ratio:390/760;border-radius:30px;overflow:hidden;background:#0b1625;border:6px solid #0f2a4a;box-shadow:0 24px 50px -24px rgba(15,42,74,.6)}
+.pmtbars{position:absolute;top:0;left:0;right:0;display:flex;gap:4px;z-index:3;padding:10px 12px 26px;background:linear-gradient(rgba(8,19,34,.75),transparent)}.pmtbars i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.35);overflow:hidden}.pmtbars b{display:block;height:100%;width:0;background:#fff}
+.pmtscr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transform:scale(1.04);transition:opacity .5s,transform 4s linear}.pmtscr img.on{opacity:1;transform:scale(1)}
+.pmtcap{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:40px 14px 16px;background:linear-gradient(transparent,rgba(8,19,34,.92));color:#fff;font-weight:800;font-size:17px;line-height:1.25;text-align:center}
+.pmtnav{position:absolute;top:0;bottom:0;width:40%;z-index:2;background:transparent!important;border:0!important;box-shadow:none!important;min-height:0;padding:0}.pmtnav.l{left:0}.pmtnav.r{right:0}
+.pmtpp{position:absolute;top:22px;right:12px;z-index:4;width:32px;height:32px;min-height:0;padding:0;border-radius:50%;font-size:11px;background:rgba(8,19,34,.55)!important;color:#fff!important;border:0!important}
+.pmdet{margin-top:20px;border:1px solid var(--line);border-radius:18px;background:var(--card,#fff);padding:4px 14px 14px}
+.pmdet summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800;font-size:16px;padding:12px 2px 8px}.pmdet summary::-webkit-details-marker{display:none}
+.pmdet .ar{transition:transform .2s;color:var(--mut)}.pmdet[open] .ar{transform:rotate(180deg)}
+.pmsh{position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-end;justify-content:center}
+.pmshbg{position:absolute;inset:0;background:rgba(8,19,34,.55);opacity:0;transition:opacity .2s}.pmsh.on .pmshbg{opacity:1}
+.pmshc{position:relative;width:min(460px,100%);background:var(--card,#fff);color:var(--ink);border-radius:24px 24px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));text-align:center;transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);box-shadow:0 -20px 50px -20px rgba(0,0,0,.4)}
+.pmsh.on .pmshc{transform:none}
+@media(min-width:761px){.pmsh{align-items:center}.pmshc{border-radius:24px;transform:translateY(30px);opacity:0;transition:transform .25s,opacity .2s}.pmsh.on .pmshc{opacity:1}}
+.pmshc .pmshi{margin:0 auto;width:60px;height:60px;border-radius:18px;font-size:30px}.pmshc h2{margin:8px 0 6px;font-size:22px}.pmshc p{margin:0 0 16px;color:var(--mut);font-size:16px;line-height:1.45}.pmshc .prembtn{width:100%}
+.pmshtag{display:inline-block;margin-top:10px;font-size:12px;font-weight:800;border-radius:99px;padding:3px 10px;background:var(--acc);color:var(--acc-ink)}
+.pmshall{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--blue-d,var(--plum))!important;font-weight:700;margin-top:8px;min-height:0;padding:8px}
+.pmshx{position:absolute;top:10px;right:10px;width:36px;height:36px;min-height:0;padding:0;border-radius:50%}
+.pmlk{max-width:620px;margin:4vh auto 0!important;text-align:center}
+@media(max-width:560px){.pmtk{flex-wrap:wrap;row-gap:6px}.pmtk .tt{flex:1 1 calc(100% - 90px)}.pmtk .tm{margin-left:auto}}
+@media(max-width:760px){.pmgrid{grid-template-columns:1fr;grid-template-areas:"ben" "mine" "buy" "tour";gap:12px}.pmtw{position:static;max-width:300px;width:100%;margin:6px auto 0}
+.pmben{grid-template-columns:1fr 1fr;gap:8px}.pmb{flex-direction:column;gap:8px;padding:12px}.pmb b{font-size:15px}.pmb small{font-size:12.5px}.pmb .ic{width:38px;height:38px;font-size:19px}
+.pmmg{grid-template-columns:1fr 1fr}.pmmc .tx b{font-size:18px}.pmhd h1{font-size:26px}.pmhd .note{font-size:15px}.pmdet{padding:2px 8px 10px}}
 `;
   document.head.appendChild(s);
 })();
 
 /* ---------- small lock card used by gated places ---------- */
 function pmLockHTML(title, text) {
-  return `<div class="card" style="max-width:620px;margin:4vh auto 0;text-align:center"><div style="font-size:46px">⭐</div><h1 style="font-size:28px">${title}</h1><p class="note" style="font-size:16px">${text}</p>
-  <div class="row" style="justify-content:center"><button class="pri big prembtn" data-go="premium">⭐ ${T('See Premium', 'Premium haqida')}</button><button class="big" data-go="learn">← ${T('Practice', 'Mashqlar')}</button></div></div>`;
+  const P = pmPlans(), one = P.find(p => pmD(p) === 30) || P[0];
+  return `<div class="card pmlk"><div style="font-size:46px">⭐</div><span class="pmshtag">⭐ Premium</span><h1 style="font-size:28px">${title}</h1><p class="note" style="font-size:16px">${text}</p>
+  <div class="row" style="justify-content:center"><button class="pri big prembtn" onclick="pmBuyGo()">⭐ ${T('Get Premium', 'Premium olish')}${one && one.price ? ' · ' + pmPer(one) : ''}</button></div>
+  <div class="row" style="justify-content:center;margin-top:6px"><button class="pmshall" data-go="premium" data-pmall>${T('What else is in Premium?', 'Premiumda yana nimalar bor?')} →</button><button class="pmshall" data-go="learn">← ${T('Practice', 'Mashqlar')}</button></div></div>`;
 }
 /* feedback button on practice answers: Premium only. Returns true when it showed the lock. */
 async function pmFbLock(w) {
@@ -77,24 +117,24 @@ async function pmFbLock(w) {
   return true;
 }
 
-/* ---------- Free vs Premium ---------- */
-RV.premium = async function () {
-  app.innerHTML = skel(3);
-  const prem = await pmState(true), c = RD.cfg || {}, me = ME(), M = RD.me || {};
-  if (curViewIs() !== 'premium') return;
-  const F = pmFreeN(), som = n => String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' soʻm';
-  const rows = [
-    ...(window.SITE === 'prep' ? [] : [[T('Speaking Mock exam (with the teacher\'s code)', 'Speaking Mock imtihon (ustoz kodi bilan)'), '✅', '✅']]),
-    ...(window.SITE === 'prep' ? [] : [[T('Mock recordings and feedback in Telegram', 'Mock yozuvlari va feedback Telegramda'), '✅', '✅']]),
+/* ---------- Free vs Premium ----------
+   Short page first (students do not read long lists): a 20-second screen tour, 4 big benefits, "what opens for you" with
+   the student's own numbers, plans + Buy. The full Free vs Premium table stays behind "Batafsil". */
+const pmI = (n, e) => window.SITE === 'prep' && window.LI ? LI(n) : e;
+function pmRows() {
+  const F = pmFreeN(), prep = window.SITE === 'prep';
+  return [
+    ...(prep ? [] : [[T('Speaking Mock exam (with the teacher\'s code)', 'Speaking Mock imtihon (ustoz kodi bilan)'), '✅', '✅']]),
+    ...(prep ? [] : [[T('Mock recordings and feedback in Telegram', 'Mock yozuvlari va feedback Telegramda'), '✅', '✅']]),
     [T('Speaking practice topics', 'Speaking mashq mavzulari'), T(`${F} topics`, `${F} ta mavzu`), T('all topics', 'hamma mavzular')],
     [T('B2 / C1 sample answers and vocabulary', 'B2 / C1 namuna javoblar va lugʻat'), T(`${F} topics`, `${F} ta mavzuda`), T('all topics', 'hamma mavzuda')],
     [T('Idioms and linking phrases', 'Idiomalar va bogʻlovchilar'), (pmFreePhr() ? T(`${pmFreePhr()} of each`, `${pmFreePhr()} tadan`) : '–'), T('100 of each', '100 tadan')],
-    ...(window.SITE === 'prep' ? [] : [[T('Mock parts practice', 'Mock qismlari mashqi'), '✅', '✅']]),
+    ...(prep ? [] : [[T('Mock parts practice', 'Mock qismlari mashqi'), '✅', '✅']]),
     [T('Feedback on every practice answer', 'Har bir mashq javobiga feedback'), '–', T('10 a day', 'kuniga 10 ta')],
     [T('Full Speaking mock on your own, any time', 'Istalgan vaqtda mustaqil toʻliq Speaking mock'), '–', '✅'],
     [T('Reading tests', 'Reading testlari'), T('3 tests', '3 ta test'), T('all tests + explanations + PDF', 'hammasi + izohlar + PDF')],
-    [T('Listening tests (real exam audio flow)', 'Listening testlari (haqiqiy imtihon audiosi tartibida)'), T('3 tests', '3 ta test'), T('all 30 tests + transcripts + explanations + PDF', 'hamma 30 ta test + transkript + izohlar + PDF')],
-    [T('Writing tests (Task 1.1, 1.2, Part 2, full mocks)', 'Writing testlari (Task 1.1, 1.2, Part 2, toʻliq mock)'), T('all 30 tests', 'hamma 30 ta test'), T('all 30 tests', 'hamma 30 ta test')],
+    [T('Listening tests (real exam audio flow)', 'Listening testlari (haqiqiy imtihon audiosi tartibida)'), T('3 tests', '3 ta test'), T('all 70 tests + transcripts + explanations + PDF', 'hamma 70 ta test + transkript + izohlar + PDF')],
+    [T('Writing tests (Task 1.1, 1.2, Part 2, full mocks)', 'Writing testlari (Task 1.1, 1.2, Part 2, toʻliq mock)'), T('Tests 1–3', '1–3-testlar'), T('all 70 tests', 'hamma 70 ta test')],
     [T('Feedback on your Writing (marks, mistakes, better version)', 'Writing yozuvlaringizga feedback (ball, xatolar, yaxshilangan variant)'), T(`${typeof wrFreeN === 'function' ? wrFreeN() : 3} texts`, `${typeof wrFreeN === 'function' ? wrFreeN() : 3} ta matn`), T('every day', 'har kuni')],
     [T('Writing templates and useful phrases', 'Writing shablonlari va foydali iboralar'), T('structure + Task 1.1', 'tuzilish + Task 1.1'), T('all tasks + model answers', 'hammasi + namuna javoblar')],
     [T('Template exercises and "build your answer"', 'Shablon mashqlari va «javob qurish»'), T('2 exercises', '2 ta mashq'), T('all exercises', 'hamma mashqlar')],
@@ -105,29 +145,166 @@ RV.premium = async function () {
     [T('Daily word cards', 'Har kungi soʻz kartalari'), '–', '✅'],
     [T('Leaderboard and homework', 'Reyting va uyga vazifa'), '✅', '✅'],
   ];
-  const tbl = (k) => `<table>${rows.map(r => { const v = r[k], no = v === '–'; return `<tr class="${no ? 'off' : ''}"><td>${r[0]}</td><td class="${no ? 'no' : 'ok'}">${no ? '✕' : v}</td></tr>` }).join('')}</table>`;
-  const cta = prem
-    ? `<div class="card" style="margin-top:16px;text-align:center;border:2px solid var(--acc);background:#fdffe0"><b style="font-size:18px">⭐ ${T('You have Premium', 'Sizda Premium bor')}</b>${M.until ? ` · ${T('until', 'gacha')} <b>${new Date(M.until).toLocaleDateString('ru-RU')}</b>` : ''}<div class="row" style="justify-content:center;margin-top:10px"><button class="pri" data-go="plan">📅 ${T('My plan', 'Mening rejam')}</button><button data-go="pmock">🎙 ${T('Full Speaking mock', 'Toʻliq Speaking mock')}</button></div></div>`
-    : M.pay?.status === 'new' ? `<div class="card" style="margin-top:16px;text-align:center;border:2px solid var(--acc);background:#fdffe0"><b>⏳ ${T('Your payment is being checked.', 'Toʻlovingiz tekshirilmoqda.')}</b></div>` : '';
-  if (matchMedia('(max-width:760px)').matches) return pmPremMobile(rows, prem, me, cta);
-  app.innerHTML = `<div style="max-width:980px;margin:0 auto"><h1 style="margin-bottom:4px">⭐ Premium</h1><p class="note" style="margin:0;font-size:17px">${window.SITE === 'prep' ? T('Compare the plans and choose yours.', 'Tariflarni solishtiring va oʻzingizga mosini tanlang.') : T('Compare the plans. Mock exams stay free for everyone.', 'Tariflarni solishtiring. Mock imtihon hamma uchun bepul qoladi.')}</p>${cta}
-  <div class="pmcmp"><div class="pmt"><h2>🆓 ${T('Free', 'Bepul')}</h2><div class="pr">0 <small>soʻm</small></div>${tbl(1)}${!prem && !me ? `<button class="big" style="width:100%;margin-top:14px" data-go="account">${T('Sign up free', 'Bepul roʻyxatdan oʻtish')}</button>` : ''}</div>
-  <div class="pmt pp"><h2>⭐ Premium</h2><div class="pr" id="pmPr"></div><div id="pmPl">${pmPlansHTML(pmSel())}</div><button class="pri big prembtn pmbuy" style="width:100%;margin-top:12px"></button>${tbl(2)}<button class="pri big prembtn pmbuy" style="width:100%;margin-top:14px"></button></div></div></div>`;
-  const prd = p => { const e = $('#pmPr'); if (e) e.innerHTML = `${pmSom(p.price)} <small>/ ${pmMon(p.m)}</small>`; app.querySelectorAll('.pmbuy').forEach(b => b.textContent = `🛒 ${prem ? T('Extend', 'Muddatni uzaytirish') : T('Buy', 'Sotib olish')} · ${pmSom(p.price)}`) }; prd(pmSel()); pmBindPlans($('#pmPl'), prd);
-  app.querySelectorAll('.pmbuy').forEach(b => b.onclick = pmBuyGo);
-};
-/* phone layout: the same rows in one 3-column table (feature | Free | Premium), plans and Buy on top */
-function pmPremMobile(rows, prem, me, cta) {
-  const cell = v => v === '–' ? '<td class="no">✕</td>' : v === '✅' ? '<td class="ok">✓</td>' : `<td class="ok">${v}</td>`;
-  app.innerHTML = `<div class="pmm"><h1>⭐ Premium</h1><p class="note">${window.SITE === 'prep' ? T('Compare the plans and choose yours.', 'Tariflarni solishtiring va oʻzingizga mosini tanlang.') : T('Compare the plans. Mock exams stay free for everyone.', 'Tariflarni solishtiring. Mock imtihon hamma uchun bepul qoladi.')}</p>${cta}
-  <div class="pmt pp"><div class="pr" id="pmPr"></div><div id="pmPl">${pmPlansHTML(pmSel())}</div><button class="pri big prembtn pmbuy" style="width:100%;margin-top:10px"></button></div>
-  <table class="pmx"><thead><tr><th></th><th>🆓 ${T('Free', 'Bepul')}<small>0 soʻm</small></th><th class="pp">⭐ Premium</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td>${cell(r[1])}${cell(r[2])}</tr>`).join('')}</tbody></table>
-  <button class="pri big prembtn pmbuy" style="width:100%;margin-top:12px"></button>${!prem && !me ? `<button class="big" style="width:100%;margin-top:8px" data-go="account">${T('Sign up free', 'Bepul roʻyxatdan oʻtish')}</button>` : ''}</div>`;
-  const prd = p => { const e = $('#pmPr'); if (e) e.innerHTML = `${pmSom(p.price)} <small>/ ${pmMon(p.m)}</small>`; app.querySelectorAll('.pmbuy').forEach(b => b.textContent = `🛒 ${prem ? T('Extend', 'Muddatni uzaytirish') : T('Buy', 'Sotib olish')} · ${pmSom(p.price)}`) }; prd(pmSel()); pmBindPlans($('#pmPl'), prd);
-  app.querySelectorAll('.pmbuy').forEach(b => b.onclick = pmBuyGo);
 }
-/* re-draw when the phone is rotated across the breakpoint */
-try { matchMedia('(max-width:760px)').addEventListener('change', () => { if (typeof curViewIs === 'function' && curViewIs() === 'premium') RV.premium() }) } catch (e) { }
+/* the 4 big benefits */
+const pmBen = () => [
+  ['calendar-days', '📅', T('A personal plan for every day', 'Har kuni shaxsiy reja'), T('Day-by-day tasks up to your exam date, with Telegram reminders.', 'Imtihon sanangizgacha kunma-kun vazifalar, Telegramda eslatma.')],
+  ['message-square-quote', '📝', T('Feedback on every answer', 'Har javobingizga feedback'), T('Speaking and Writing: score, mistakes and a better version.', 'Speaking va Writing: ball, xatolar va yaxshilangan variant.')],
+  ['layout-grid', '📚', T('Every test is open', 'Hamma testlar ochiq'), T('70 Reading, 70 Listening, 70 Writing tests and a full Speaking mock.', '70 Reading, 70 Listening, 70 Writing testi va toʻliq Speaking mock.')],
+  ['sparkles', '🤖', T('AI tutor', 'AI tutor'), T('Ask any grammar or exam question and get an answer in your language.', 'Grammatika va imtihon boʻyicha istalgan savolga oʻz tilingizda javob.')],
+];
+/* "what opens for you": numbers of things that are locked for this student now */
+async function pmOpenCounts() {
+  let topics = 0; try { const B = window.bank ? await bank() : null; topics = Math.max(0, (B?.topics?.length || 0) - pmFreeN()) } catch (e) { }
+  const rd = typeof RD !== 'undefined' ? RD.n - (typeof rdFree === 'function' ? rdFree() : 3) : 27;
+  const ls = typeof LS !== 'undefined' ? LS.n - (typeof lsFree === 'function' ? lsFree() : 3) : 27;
+  const wr = (typeof WR !== 'undefined' && WR.tests ? WR.tests.length : 30) - (typeof WR_FREE_T !== 'undefined' ? WR_FREE_T : 3);
+  const gr = (typeof GR !== 'undefined' && GR.L ? (GR.L.lessons || GR.L).length || 30 : 30) - (typeof GR_FREE !== 'undefined' ? GR_FREE.length : 9);
+  const ar = 150 - 3 * (typeof AR_FREE !== 'undefined' ? AR_FREE : 5);
+  const ph = 341 - 4 * pmFreePhr();
+  return [
+    [topics, 'mic', '🎙', T('Speaking topics', 'Speaking mavzusi')],
+    [wr, 'pen-line', '✍️', T('Writing tests', 'Writing testi')],
+    [rd, 'book-open', '📖', T('Reading tests', 'Reading testi')],
+    [ls, 'headphones', '🎧', T('Listening tests', 'Listening testi')],
+    [gr, 'ruler', '📐', T('grammar lessons', 'grammatika darsi')],
+    [ar, 'newspaper', '📰', T('articles', 'maqola')],
+    [ph, 'message-circle', '💬', T('idioms, linkers, phrases and phrasal verbs', 'idioma, bogʻlovchi, ibora va frazali feʼl')],
+  ].filter(x => x[0] > 0);
+}
+/* 20-second screen tour (stories style): real screenshots of Premium parts */
+const pmTour = () => [
+  ['plan', T('Your plan for today', 'Bugungi rejangiz')],
+  ['feedback', T('Feedback on your Writing', 'Writing javobingizga feedback')],
+  ['reading', T('Explanations for every answer', 'Har bir javobga izoh')],
+  ['speaking', T('Every Speaking topic with sample answers', 'Hamma Speaking mavzulari, namuna javoblar bilan')],
+  ['tutor', T('AI tutor answers your questions', 'AI tutor savollaringizga javob beradi')],
+];
+function pmTourHTML() {
+  const S = pmTour();
+  return `<div class="pmtour" id="pmTour" aria-roledescription="carousel" aria-label="${T('What Premium looks like', 'Premium ichida nima bor')}">
+  <div class="pmtbars">${S.map(() => '<i><b></b></i>').join('')}</div>
+  <div class="pmtscr">${S.map((s, i) => `<img src="premium/tour/${s[0]}.webp?v=1" alt="${esc(s[1])}" loading="${i ? 'lazy' : 'eager'}" class="${i ? '' : 'on'}">`).join('')}</div>
+  <div class="pmtcap"><span id="pmTcap">${esc(S[0][1])}</span></div>
+  <button type="button" class="pmtnav l" aria-label="${T('Back', 'Orqaga')}"></button><button type="button" class="pmtnav r" aria-label="${T('Next', 'Keyingisi')}"></button>
+  <button type="button" class="pmtpp" aria-label="${T('Pause', 'Toʻxtatish')}">❚❚</button></div>`;
+}
+function pmTourRun() {
+  const R = $('#pmTour'); if (!R) return;
+  const S = pmTour(), imgs = R.querySelectorAll('.pmtscr img'), bars = R.querySelectorAll('.pmtbars b'), cap = $('#pmTcap'), pp = R.querySelector('.pmtpp');
+  const D = 4000; let i = 0, t0 = performance.now(), held = 0, paused = matchMedia('(prefers-reduced-motion: reduce)').matches, raf = 0;
+  const show = k => { i = (k + S.length) % S.length; imgs.forEach((m, j) => m.classList.toggle('on', j === i)); bars.forEach((b, j) => b.style.width = j < i ? '100%' : '0%'); cap.textContent = S[i][1]; t0 = performance.now(); held = 0 };
+  const tick = now => {
+    if (!R.isConnected) return cancelAnimationFrame(raf);
+    if (!paused) { const p = Math.min(1, (now - t0 + held) / D); bars[i].style.width = p * 100 + '%'; if (p >= 1) show(i + 1) } else t0 = now;
+    raf = requestAnimationFrame(tick);
+  };
+  const setP = v => { if (v && !paused) held += performance.now() - t0; if (!v && paused) t0 = performance.now(); paused = v; pp.textContent = v ? '▶' : '❚❚'; pp.setAttribute('aria-label', v ? T('Play', 'Davom ettirish') : T('Pause', 'Toʻxtatish')) };
+  R.querySelector('.pmtnav.l').onclick = () => show(i - 1); R.querySelector('.pmtnav.r').onclick = () => show(i + 1);
+  pp.onclick = () => setP(!paused); setP(paused);
+  show(0); raf = requestAnimationFrame(tick);
+}
+RV.premium = async function () {
+  app.innerHTML = skel(3);
+  const prem = await pmState(true), me = ME(), M = RD.me || {};
+  if (curViewIs() !== 'premium') return;
+  const rows = pmRows(), cnt = prem ? [] : await pmOpenCounts();
+  if (curViewIs() !== 'premium') return;
+  const cell = v => v === '–' ? '<td class="no">✕</td>' : v === '✅' ? '<td class="ok">✓</td>' : `<td class="ok">${v}</td>`;
+  const cta = prem
+    ? `<div class="card pmok"><b style="font-size:18px">⭐ ${T('You have Premium', 'Sizda Premium bor')}</b>${M.until ? ` · ${T('until', 'gacha')} <b>${new Date(M.until).toLocaleDateString('ru-RU')}</b>` : ''}<div class="row" style="justify-content:center;margin-top:10px"><button class="pri" data-go="plan">📅 ${T('My plan', 'Mening rejam')}</button><button data-go="pmock">🎙 ${T('Full Speaking mock', 'Toʻliq Speaking mock')}</button></div></div>`
+    : M.pay?.status === 'new' ? `<div class="card pmok"><b>⏳ ${T('Your payment is being checked.', 'Toʻlovingiz tekshirilmoqda.')}</b></div>` : '';
+  const nm = me ? esc(String(me.name || '').split(' ')[0]) : '';
+  const mine = cnt.length ? `<div class="card pmmine"><h3>${me ? T(`${nm}, this is what Premium opens for you`, `${nm}, Premium bilan sizga yana ochiladi`) : T('What Premium opens', 'Premium bilan ochiladi')}</h3>
+   <div class="pmmg">${cnt.map(c => `<div class="pmmc"><span class="ic">${pmI(c[1], c[2])}</span><span class="tx"><b>${c[0]}</b><span>${T('', 'ta ')}${c[3]}</span></span></div>`).join('')}</div></div>` : '';
+  app.innerHTML = `<div class="pmw"><div class="pmhd"><h1>⭐ Premium</h1><p class="note">${T('One payment, every section opens.', 'Bitta toʻlov, hamma boʻlim ochiladi.')}</p></div>${cta}
+  <div class="pmgrid">
+   <div class="pmtw">${pmTourHTML()}</div>
+   <div class="pmben">${pmBen().map(b => `<div class="pmb"><span class="ic">${pmI(b[0], b[1])}</span><span><b>${b[2]}</b><small>${b[3]}</small></span></div>`).join('')}</div>
+   ${mine ? `<div class="pmmw">${mine}</div>` : ''}
+   <div class="pmt pp pmbx"><div class="pr" id="pmPr"></div><div id="pmPl">${pmPlansHTML(pmSel())}</div><button class="pri big prembtn pmbuy" style="width:100%;margin-top:12px"></button>${!prem && !me ? `<button class="big" style="width:100%;margin-top:8px" data-go="account">${T('Sign up free', 'Bepul roʻyxatdan oʻtish')}</button>` : ''}</div>
+  </div>
+  <details class="pmdet"><summary><span>${T('More: full Free vs Premium comparison', 'Batafsil: Bepul va Premium toʻliq solishtirish')}</span><span class="ar">▾</span></summary>
+   <table class="pmx"><thead><tr><th></th><th>🆓 ${T('Free', 'Bepul')}<small>0 soʻm</small></th><th class="pp">⭐ Premium</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td>${cell(r[1])}${cell(r[2])}</tr>`).join('')}</tbody></table>
+   <button class="pri big prembtn pmbuy" style="width:100%;margin-top:12px"></button></details></div>`;
+  const prd = p => { const e = $('#pmPr'); if (e) e.innerHTML = `${pmSom(p.price)} <small>/ ${pmLen(p)}</small>`; app.querySelectorAll('.pmbuy').forEach(b => b.textContent = `🛒 ${prem ? T('Extend', 'Muddatni uzaytirish') : T('Get Premium', 'Premium olish')} · ${pmSom(p.price)}`) }; prd(pmSel()); pmBindPlans($('#pmPl'), prd);
+  app.querySelectorAll('.pmbuy').forEach(b => b.onclick = pmBuyGo);
+  pmTourRun();
+};
+
+/* ---------- contextual offer: tapping a 🔒 shows one line about that feature, not the whole page ---------- */
+function pmCtx(view, el) {
+  const id = el?.dataset?.id || '', B = window.__pmBankN || 0;
+  const C = {
+    speaking: ['mic', '🎙', T('Every Speaking topic', 'Hamma Speaking mavzulari'), T(`Premium opens all${B ? ' ' + B : ''} topics with B2/C1 sample answers, vocabulary and feedback on your answers.`, `Premium bilan${B ? ' ' + B + ' ta' : ''} mavzuning hammasi ochiladi: B2/C1 namuna javoblar, lugʻat va javoblaringizga feedback.`)],
+    phrases: ['message-circle', '💬', T('100 idioms, 100 linkers, 81 phrases by part, 60 phrasal verbs', '100 idioma, 100 bogʻlovchi, 81 ta qismlar boʻyicha ibora, 60 frazali feʼl'), T('With examples, word cards and quizzes. They lift your Speaking and Writing score.', 'Misollar, soʻz kartalari va testlar bilan. Speaking va Writing ballingizni oshiradi.')],
+    feedback: ['message-square-quote', '📝', T('Feedback on every answer', 'Har javobingizga feedback'), T('Send your answer and get a score, your mistakes and a better version. Up to 10 a day.', 'Javobingizni yuborasiz: ball, xatolar va yaxshilangan variantni olasiz. Kuniga 10 tagacha.')],
+    reading: ['book-open', '📖', T('All 70 Reading tests', 'Hamma 70 ta Reading testi'), T('Every test with explanations for each answer and a PDF.', 'Har bir test, har bir javobga izoh va PDF bilan.')],
+    listening: ['headphones', '🎧', T('All 70 Listening tests', 'Hamma 70 ta Listening testi'), T('Real exam audio flow, with transcripts and explanations.', 'Haqiqiy imtihon tartibidagi audio, transkript va izohlar bilan.')],
+    writing: ['pen-line', '✍️', T('All 70 Writing tests', 'Hamma 70 ta Writing testi'), T('Feedback on your Writing every day, all templates, model answers and exercises.', 'Har kuni Writing feedback, barcha shablonlar, namuna javoblar va mashqlar.')],
+    grammar: ['ruler', '📐', T('All 30 grammar lessons', 'Hamma 30 ta grammatika darsi'), T('Every topic from your plan: the rule, exercises and using it in Speaking and Writing.', 'Rejangizdagi har bir mavzu: qoida, mashqlar, Speaking va Writing’da qoʻllash.')],
+    articles: ['newspaper', '📰', T('All 150 articles', 'Hamma 150 ta maqola'), T('B1, B2 and C1, with Uzbek word lists, exercises and PDF.', 'B1, B2 va C1, oʻzbekcha soʻzlar roʻyxati, mashqlar va PDF bilan.')],
+    podcasts: ['podcast', '🎧', T('Every podcast episode', 'Hamma podkast epizodlari'), T('Word lists with Uzbek definitions, exercises and PDF for each episode.', 'Har bir epizodga oʻzbekcha izohli soʻzlar, mashqlar va PDF.')],
+    plan: ['calendar-days', '📅', T('Your personal 1-month plan', 'Shaxsiy 1 oylik reja'), T('Tasks for every day up to your exam, reminders in Telegram, progress chart and word cards.', 'Imtihoningizgacha har kunlik vazifalar, Telegramda eslatma, progress grafigi va soʻz kartalari.')],
+    mock: ['mic', '🎙', T('Full Speaking mock', 'Toʻliq Speaking mock'), T('Take a full Speaking mock on your own, any time. Results come to your Telegram.', 'Istalgan vaqtda mustaqil toʻliq Speaking mock. Natija Telegramingizga keladi.')],
+    tutor: ['sparkles', '🤖', 'AI tutor', T('Ask any grammar or exam question and get an answer in your language.', 'Grammatika va imtihon boʻyicha istalgan savolga oʻz tilingizda javob.')],
+    all: ['star', '⭐', 'Premium', T('All tests, feedback and your personal plan for one payment.', 'Barcha testlar, feedback va shaxsiy reja bitta toʻlovda.')],
+  };
+  let k = 'all';
+  if (el && el.classList.contains('pfbgo')) k = 'feedback';
+  else if (id === 'linkers' || id === 'idioms' || id === 'phrases' || id === 'phrasal') k = 'phrases';
+  else k = ({ learn: 'speaking', topic: 'speaking', practice: 'speaking', vocab: 'phrases', reading: 'reading', rtest: 'reading', rpart: 'reading', rres: 'reading', listening: 'listening', ltest: 'listening', lpart: 'listening', lres: 'listening', writing: 'writing', wtask: 'writing', wtpl: 'writing', wdrill: 'writing', wbuild: 'writing', wtest: 'writing', wres: 'writing', whist: 'writing', grammar: 'grammar', gram: 'grammar', articles: 'articles', article: 'articles', podcasts: 'podcasts', pod: 'podcasts', plan: 'plan', month: 'plan', goal: 'plan', cards: 'plan', pmock: 'mock', tutor: 'tutor' })[view] || 'all';
+  return C[k];
+}
+function pmSheet(c) {
+  pmSheetClose();
+  const P = pmPlans(), one = P.find(p => pmD(p) === 30) || P[0];
+  const w = document.createElement('div'); w.className = 'pmsh'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'pmShT');
+  w.innerHTML = `<div class="pmshbg" data-x></div><div class="pmshc"><button type="button" class="pmshx" data-x aria-label="${T('Close', 'Yopish')}">✕</button>
+   <span class="pmshi">${pmI(c[0], c[1])}</span><span class="pmshtag">⭐ Premium</span><h2 id="pmShT">${c[2]}</h2><p>${c[3]}</p>
+   <button type="button" class="pri big prembtn" id="pmShBuy">⭐ ${T('Get Premium', 'Premium olish')}${one && one.price ? ` · ${pmPer(one)}` : ''}</button>
+   <button type="button" class="pmshall" id="pmShAll">${T('What else is in Premium?', 'Premiumda yana nimalar bor?')} →</button></div>`;
+  document.body.appendChild(w);
+  const prevFocus = document.activeElement;
+  w.querySelectorAll('[data-x]').forEach(x => x.onclick = () => pmSheetClose());
+  $('#pmShBuy').onclick = () => { pmSheetClose(); pmBuyGo() };
+  $('#pmShAll').onclick = () => { pmSheetClose(); go('premium') };
+  w._k = e => { if (e.key === 'Escape') pmSheetClose() }; document.addEventListener('keydown', w._k);
+  const v0 = window.__curView ? __curView() : ''; w._iv = setInterval(() => { if (!w.isConnected || (window.__curView && __curView() !== v0)) pmSheetClose() }, 300);
+  w._pf = prevFocus; requestAnimationFrame(() => { w.classList.add('on'); $('#pmShBuy')?.focus({ preventScroll: true }) });
+}
+function pmSheetClose() { const w = document.querySelector('.pmsh'); if (!w) return; document.removeEventListener('keydown', w._k); clearInterval(w._iv); w.remove(); try { w._pf && w._pf.focus({ preventScroll: true }) } catch (e) { } }
+window.pmSheet = pmSheet;
+(function () {
+  if (window.SITE !== 'prep') return;
+  const SKIP = ['premium', 'rprem', 'rpay', 'home', 'account'];
+  const LIST = ['learn', 'practice', 'tests', 'reading', 'listening', 'writing', 'grammar', 'articles', 'podcasts'];
+  let last = null;
+  /* a tap on a locked item (data-go="premium"/"rprem") opens the short offer instead of the Premium page */
+  document.addEventListener('click', e => {
+    const g = e.target.closest('[data-go]'); if (!g) return;
+    const v = window.__curView ? __curView() : '';
+    last = { go: g.dataset.go, view: v, t: Date.now(), el: g };
+    if (!['premium', 'rprem'].includes(g.dataset.go) || SKIP.includes(v)) return;
+    if (g.closest('nav,header,.tabbar,#tabbar,#psheet,.hubp,.npm,.pprem,.pmsh,[data-pmall]')) return;
+    if (g.dataset.go === 'rprem' && g.classList.contains('big')) return; /* the big "Get Premium" buttons on lock pages go straight to payment */
+    e.preventDefault(); e.stopImmediatePropagation(); last = null;
+    pmSheet(pmCtx(v, g)); pmState().catch(() => { });
+  }, true);
+  /* a locked item that first opens its own page and then redirects (e.g. a locked Speaking topic): go back and show the offer */
+  for (const k of ['premium', 'rprem']) {
+    const orig = RV[k]; if (!orig) continue;
+    RV[k] = function () {
+      const L = last; last = null;
+      if (L && Date.now() - L.t < 4000 && LIST.includes(L.view) && !['premium', 'rprem'].includes(L.go) && L.view !== L.go) {
+        go(L.view); pmSheet(pmCtx(L.go, L.el)); return;
+      }
+      return orig.apply(this, arguments);
+    };
+  }
+  /* topic count for the Speaking offer */
+  setTimeout(() => { try { window.bank && bank().then(B => { window.__pmBankN = B?.topics?.length || 0 }).catch(() => { }) } catch (e) { } }, 1500);
+})();
 /* go to payment with the chosen plan; logs in / signs up first */
 function pmBuyGo() { store.set('pmExt', pmIsPrem() ? 1 : 0); if (!ME()) { store.set('afterLogin', 'rprem'); return go('account') } go('rprem') }
 function pmPayBind(F, onDone) {
@@ -139,8 +316,12 @@ function pmPayBind(F, onDone) {
     b.disabled = true; b.textContent = T('Sending…', 'Yuborilmoqda…');
     const amt = +String($('#payA').value).replace(/\D/g, '') || null, p = pmSel();
     try {
-      try { await rpc('pay_request', { p_sid: me.sid, p_pin: me.pin, p_amount: amt, p_img: img, p_months: p.m }) }
-      catch (x) { if (/function|schema|bad plan/i.test(x.message)) await rpc('pay_request', { p_sid: me.sid, p_pin: me.pin, p_amount: amt, p_img: img }); else throw x }
+      try { await rpc('pay_request_d', { p_sid: me.sid, p_pin: me.pin, p_amount: amt, p_img: img, p_days: pmD(p) }) }
+      catch (x) {
+        if (!/function|schema|bad plan/i.test(x.message)) throw x;
+        if (p.m && pmD(p) % 30 === 0) { try { await rpc('pay_request', { p_sid: me.sid, p_pin: me.pin, p_amount: amt, p_img: img, p_months: pmD(p) / 30 }) } catch (y) { if (/function|schema|bad plan/i.test(y.message)) await rpc('pay_request', { p_sid: me.sid, p_pin: me.pin, p_amount: amt, p_img: img }); else throw y } }
+        else await rpc('pay_request', { p_sid: me.sid, p_pin: me.pin, p_amount: amt, p_img: img })
+      }
       store.set('pmExt', 0); RD.me = null; onDone()
     } catch (x) { b.disabled = false; b.textContent = T('Send to the admin', 'Adminga yuborish'); er.textContent = /too many/i.test(x.message) ? T('Too many receipts today. Wait for the admin.', 'Bugun juda koʻp chek yuborildi. Admin javobini kuting.') : x.message }
   };
@@ -410,23 +591,23 @@ RV.month = async function () {
     await orig.apply(this, arguments);
     const F = $('#pcF'); if (!F) return;
     await pmState(true); if (!$('#pcF')) return;
-    let P = pmPlans().map(p => ({ ...p }));
+    let P = pmPlans().map(p => ({ d: pmD(p), price: p.price }));
     const h = document.createElement('h2'); h.textContent = '📦 ' + T('Premium plans', 'Premium tariflari');
     const box = document.createElement('div'); box.className = 'card';
     F.parentNode.insertBefore(box, F.previousElementSibling); F.parentNode.insertBefore(h, box);
     const draw = () => {
-      box.innerHTML = `<p class="note" style="margin-top:0">${T('Students choose one of these. The discount is counted against paying the 1-month price every month. ✅ gives 30 days per month.', 'Oʻquvchi shulardan birini tanlaydi. Chegirma har oy 1 oylik narxda toʻlashga nisbatan hisoblanadi. ✅ har oy uchun 30 kun beradi.')}</p>
-      <table class="tbl"><tr><th>${T('Months', 'Oy')}</th><th>${T('Price (soʻm)', 'Narx (soʻm)')}</th><th>${T('Discount', 'Chegirma')}</th><th></th></tr>${P.map((p, i) => `<tr><td><input data-k="m" data-i="${i}" inputmode="numeric" value="${p.m}" style="max-width:90px"></td><td><input data-k="price" data-i="${i}" inputmode="numeric" value="${p.price}" style="max-width:160px"></td><td><b style="color:#0b7a4f">${pmDisc(p, P) ? '−' + pmDisc(p, P) + '%' : '–'}</b></td><td>${P.length > 1 ? `<button data-rm="${i}">✕</button>` : ''}</td></tr>`).join('')}</table>
+      box.innerHTML = `<p class="note" style="margin-top:0">${T('Students choose one of these. Length is in days: 15 = 15 days, 30 = 1 month, 90 = 3 months. The discount is counted against paying the 30-day price for the same time. ✅ gives the plan\'s days.', 'Oʻquvchi shulardan birini tanlaydi. Muddat kunlarda: 15 = 15 kun, 30 = 1 oy, 90 = 3 oy. Chegirma shu muddatga 30 kunlik narxda toʻlashga nisbatan hisoblanadi. ✅ tarifdagi kunlarni beradi.')}</p>
+      <table class="tbl"><tr><th>${T('Days', 'Kun')}</th><th>${T('Price (soʻm)', 'Narx (soʻm)')}</th><th>${T('Discount', 'Chegirma')}</th><th></th></tr>${P.map((p, i) => `<tr><td><input data-k="d" data-i="${i}" inputmode="numeric" value="${p.d}" style="max-width:90px"> <small class="note">${pmLen(p)}</small></td><td><input data-k="price" data-i="${i}" inputmode="numeric" value="${p.price}" style="max-width:160px"></td><td><b style="color:#0b7a4f">${pmDisc(p, P) ? '−' + pmDisc(p, P) + '%' : '–'}</b></td><td>${P.length > 1 ? `<button data-rm="${i}">✕</button>` : ''}</td></tr>`).join('')}</table>
       <div class="row" style="margin-top:10px"><button id="plAdd">+ ${T('Add a plan', 'Tarif qoʻshish')}</button><button class="pri" id="plSave">${T('Save plans', 'Tariflarni saqlash')}</button></div><p class="note" id="plM" style="min-height:22px"></p>`;
       box.querySelectorAll('input[data-k]').forEach(x => x.oninput = () => { P[+x.dataset.i][x.dataset.k] = +x.value.replace(/\D/g, '') || 0; const tr = x.closest('tr'); const p = P[+x.dataset.i]; tr.querySelector('b').textContent = pmDisc(p, P) ? '−' + pmDisc(p, P) + '%' : '–' });
       box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { P.splice(+b.dataset.rm, 1); draw() });
-      box.querySelector('#plAdd').onclick = () => { P.push({ m: (P[P.length - 1]?.m || 0) + 3, price: 0 }); draw() };
-      box.querySelector('#plSave').onclick = async () => { const m = box.querySelector('#plM'); try { const r = await rpc('a_plans_set', { pw: tpw(), p_plans: P }); P = r.map(p => ({ ...p })); PM.cfg = null; RD.cfg = null; draw(); const mm = box.querySelector('#plM'); mm.style.color = 'var(--ok)'; mm.textContent = '✅ ' + T('Saved.', 'Saqlandi.'); const pp = $('#pc_p'), one = r.find(p => p.m === 1); if (pp && one) pp.value = one.price } catch (x) { m.style.color = 'var(--red)'; m.textContent = /function|schema/i.test(x.message) ? T('Run premium_plans.sql in Supabase first.', 'Avval Supabase da premium_plans.sql ni ishga tushiring.') : x.message } };
+      box.querySelector('#plAdd').onclick = () => { P.push({ d: (P[P.length - 1]?.d || 0) + 90, price: 0 }); draw() };
+      box.querySelector('#plSave').onclick = async () => { const m = box.querySelector('#plM'); try { const r = await rpc('a_plans_set', { pw: tpw(), p_plans: P }); P = r.map(p => ({ d: pmD(p), price: p.price })); PM.cfg = null; RD.cfg = null; draw(); const mm = box.querySelector('#plM'); mm.style.color = 'var(--ok)'; mm.textContent = '✅ ' + T('Saved.', 'Saqlandi.'); const pp = $('#pc_p'), one = r.find(p => pmD(p) === 30); if (pp && one) pp.value = one.price } catch (x) { m.style.color = 'var(--red)'; m.textContent = /function|schema|no plans/i.test(x.message) ? T('Run new_features.sql in Supabase first.', 'Avval Supabase da new_features.sql ni ishga tushiring.') : x.message } };
     };
     draw();
     try {
       const D = await rpc('a_pay_days', { pw: tpw() });
-      document.querySelectorAll('[data-pd$="|1"]').forEach(b => { const id = b.dataset.pd.split('|')[0], d = D[id]; if (!d) return; b.textContent = '✅ ' + T('Confirm', 'Tasdiqlash') + ` (+${d} ${T('days', 'kun')})`; const n = b.closest('.rreq')?.querySelector('p.note'); if (n && !n.querySelector('.pmdisc')) n.insertAdjacentHTML('beforeend', ` · <span class="pmdisc" style="margin:0">📦 ${pmMon(Math.round(d / 30))}</span>`) });
+      document.querySelectorAll('[data-pd$="|1"]').forEach(b => { const id = b.dataset.pd.split('|')[0], d = D[id]; if (!d) return; b.textContent = '✅ ' + T('Confirm', 'Tasdiqlash') + ` (+${d} ${T('days', 'kun')})`; const n = b.closest('.rreq')?.querySelector('p.note'); if (n && !n.querySelector('.pmdisc')) n.insertAdjacentHTML('beforeend', ` · <span class="pmdisc" style="margin:0">📦 ${pmLen({ d })}</span>`) });
     } catch (e) { }
   };
 })();

@@ -83,6 +83,19 @@
  body.tabon #hdrNav .pbtn .pn{display:none}body.tabon #hdrNav .pbtn{padding:4px 8px 4px 4px}
  .ddp .ddm{position:fixed;top:calc(60px + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));right:12px;left:12px;min-width:0}
 }
+.hgrp .hh h2{display:flex;align-items:center;gap:10px}.hgi{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--soft);color:var(--ink);flex:none}.hgi svg{width:19px;height:19px}
+.hgrp+.hgrp{margin-top:clamp(26px,4vw,40px)}.hgrp{scroll-margin-top:84px}
+.hubg.hg4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.hubc .xb{display:inline-block;vertical-align:2px;margin-left:4px;font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:99px;background:#ffe86b;color:#5a4a00}
+.hjump{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}.hjump button{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:14px;min-height:0}.hjump button:hover{border-color:var(--ink)}.hjump svg{width:17px;height:17px}
+.ddsec{padding:8px 10px 4px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.ddi .xb{display:inline-block;vertical-align:1px;margin-left:5px;font-size:10px;font-weight:800;padding:1px 6px;border-radius:99px;background:#ffe86b;color:#5a4a00}
+@media(max-width:1300px) and (min-width:861px){#hdrNav .nx{display:none}}
+@media(max-width:1000px) and (min-width:861px){#hdrNav .npm{display:none}}
+@media(max-width:1240px) and (min-width:861px){#hdrNav .nt,#hdrNav .dd .ddb:not(.pbtn){padding-left:7px;padding-right:7px;font-size:14.5px}#hdrNav .npm svg{display:none}}
+.ddm{min-width:320px}
+@media(max-width:1100px){.hubg.hg4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.hubg.hg3{grid-template-columns:1fr 1fr}.hubg.hg3>.hubc:nth-child(odd):last-child{grid-column:1/-1}.hgi{width:30px;height:30px}.hjump{gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-12px;padding-right:12px}.hjump button{padding:7px 11px;font-size:13px;flex:none}}
 @media(prefers-reduced-motion:reduce){.ddm,.dd .chev{transition:none}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -104,16 +117,58 @@
     loop: I('<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>'),
   };
 
+  /* ---------- CEFRprep categories: Multilevel (the 4 exam skills) · Exercises · Tools · My plan, Leaderboard, Premium ---------- */
+  const LIc = n => window.LI ? LI(n) : '';
+  function prepCats() {
+    const has = k => !!(window.RV && RV[k]);
+    return {
+      ml: [
+        ['reading', 'book-open', '#2f6fd6', 'Reading', T('70 tests · 5 parts and full tests', '70 ta test · 5 part va toʻliq test')],
+        ['listening', 'headphones', '#14a39a', 'Listening', T('70 tests with audio', '70 ta test · audio bilan')],
+        ['writing', 'pen-line', '#e0702e', 'Writing', T('70 tests · tasks and feedback', '70 ta test · topshiriq va feedback')],
+        ['learn', 'mic', '#9b4fc4', 'Speaking', T('Topics, sample answers, words', 'Mavzular, namuna javoblar, soʻzlar')],
+      ],
+      mlx: [['pmock', 'clapperboard', '#6d28d9', 'Speaking mock', T('All parts in a row · 15 min', 'Barcha partlar ketma-ket · 15 daq'), 1]],
+      ex: [
+        has('grammar') && ['grammar', 'ruler', '#5b8def', T('Grammar', 'Grammatika'), T('30 lessons · rule, exercises, use', '30 ta dars · qoida, mashq, qoʻllash')],
+        has('articles') && ['articles', 'newspaper', '#0f8a5f', T('Articles', 'Maqolalar'), T('150 articles · B1–C1', '150 ta maqola · B1–C1')],
+        ['podcasts', 'podcast', '#d6336c', T('Podcasts', 'Podcastlar'), T('BBC episodes · B1–C1', 'BBC epizodlari · B1–C1')],
+      ].filter(Boolean),
+      me: [
+        ['plan', 'calendar-days', '#c2410c', T('My study plan', 'Mening rejam'), T('Daily tasks and word cards', 'Kunlik vazifa va soʻz kartalari'), 1],
+        ['leaders', 'trophy', '#b45309', T('Leaderboard', 'Reyting'), T('Most active this week', 'Haftaning eng faollari')],
+        ['premium', 'star', '#b38f00', 'Premium', T('All tests, full mocks, plan', 'Barcha testlar, mocklar, reja')],
+      ],
+      head: {
+        ml: ['layers', 'Multilevel', T('The four parts of the exam: tests, parts and full mocks', 'Imtihonning 4 qismi: testlar, partlar va mocklar')],
+        ex: ['puzzle', T('Exercises', 'Mashqlar'), T('Grammar, articles and podcasts for everyday practice', 'Har kunlik mashq: grammatika, maqolalar, podcastlar')],
+        tools: ['zap', T('Tools', 'Vositalar'), T('Level test, mistake book, prediction, AI tutor and more', 'Daraja testi, xato daftari, prognoz, AI tutor va boshqalar')],
+        me: ['user', T('My plan and progress', 'Reja va natijalar'), T('Your study plan, the leaderboard and Premium', 'Shaxsiy reja, reyting va Premium')],
+      },
+    };
+  }
+  window.prepCats = prepCats;
+  function prepGroups(o) {
+    const C = prepCats(), prem = !!(window.pmIsPrem && window.pmIsPrem());
+    const card = ([g, ic, c, name, sub, pm]) => `<button class="hubc" data-go="${g}" style="--c:${c}"><span class="hi">${LIc(ic)}</span><b>${esc(name)}${pm && !prem ? ' <span class="xb">Premium</span>' : ''}</b><span class="hs">${esc(sub)}</span><span class="ha" aria-hidden="true">→</span></button>`;
+    const grp = (k, items, n) => { const [ic, h, p] = C.head[k]; return `<section class="hub hgrp" id="cat-${k}"><div class="hh"><div><h2><span class="hgi">${LIc(ic)}</span>${esc(h)}</h2><p>${esc(p)}</p></div></div><div class="hubg hg${n}">${items.map(card).join('')}</div></section>` };
+    let h = grp('ml', C.ml, 4) + grp('ex', C.ex, 3);
+    if (o.all) h += grp('tools', window.prepTools ? prepTools() : [], 3) + grp('me', C.me, 3);
+    return h;
+  }
+  window.prepBanner = () => { const prem = !!(window.pmIsPrem && window.pmIsPrem()); return `<div class="hubg" style="margin-top:clamp(26px,4vw,40px)"><button class="hubp" data-go="premium"><span class="pi">${IC.star}</span><span><b>${prem ? T('Premium is on', 'Premium faol') : 'Premium'}</b><span>${prem ? T('All tests, full mocks and your personal plan are open.', 'Barcha testlar, toʻliq mocklar va shaxsiy reja ochiq.') : T('All tests, full mocks, personal study plan', 'Barcha testlar, toʻliq mocklar, shaxsiy reja')}</span></span><span class="pg">${prem ? T('Open', 'Ochish') : T('Learn more', 'Batafsil')} →</span></button></div>` };
+
   /* the section cards; `more` = extra cards (practice mode), Articles appears once its script is on the site */
   function hubCards(o) {
     o = o || {};
-    const prem = !!(window.pmIsPrem && window.pmIsPrem());
     const PREP = window.SITE === 'prep';
+    if (PREP) return prepGroups(o);
+    const prem = !!(window.pmIsPrem && window.pmIsPrem());
     const C = [
       ['home', 'mock', IC.mic, 'var(--blue)', T('Speaking mock', 'Speaking mock'), T('70 mocks · real exam format', '70 ta mock · haqiqiy format')],
-      ['reading', '', IC.book, '#2f6fd6', 'Reading', T('30 tests · parts and full mocks', '30 ta test · partlar va mock')],
-      ['listening', '', IC.head, '#14a39a', 'Listening', T('30 tests with audio', '30 ta test · audio bilan')],
-      ['writing', '', IC.pen, '#e0702e', 'Writing', T('30 tests · tasks and feedback', '30 ta test · topshiriq va feedback')],
+      ['reading', '', IC.book, '#2f6fd6', 'Reading', T('70 tests · parts and full mocks', '70 ta test · partlar va mock')],
+      ['listening', '', IC.head, '#14a39a', 'Listening', T('70 tests with audio', '70 ta test · audio bilan')],
+      ['writing', '', IC.pen, '#e0702e', 'Writing', T('70 tests · tasks and feedback', '70 ta test · topshiriq va feedback')],
       ['learn', '', IC.chat, '#9b4fc4', T('Speaking practice', 'Speaking mashqlari'), T('Topics, sample answers, words', 'Mavzular, namuna javoblar, soʻzlar')],
       ['podcasts', '', IC.pod, '#d6336c', T('Podcasts', 'Podcastlar'), T('BBC episodes · B1–C1', 'BBC epizodlari · B1–C1')],
     ];
@@ -127,8 +182,14 @@
     return `<section class="hub"${o.id ? ` id="${o.id}"` : ''}>${title ? `<div class="hh"><div><h2>${title}</h2>${o.sub ? `<p>${o.sub}</p>` : ''}</div></div>` : ''}<div class="hubg">${banner}${C.map(card).join('')}</div><button class="hubt" data-go="teacher">${IC.user}${T('Teacher login', 'Oʻqituvchi kirishi')}</button></section>`;
   }
 
-  RV.tests = async function () {
-    app.innerHTML = `<div style="max-width:1100px;margin:0 auto"><h1 style="margin-bottom:4px">${T('Tests', 'Testlar')}</h1><p class="note" style="margin:0;font-size:16px;color:var(--mut)">${T('Pick a section and start.', 'Boʻlimni tanlang va boshlang.')}</p>${hubCards({ title: '', practice: window.__czPractice !== false })}</div>`;
+  RV.tests = async function (id) {
+    if (window.SITE === 'prep') {
+      app.innerHTML = `<div style="max-width:1100px;margin:0 auto"><h1 style="margin-bottom:4px">${T('All sections', 'Barcha boʻlimlar')}</h1><p class="note" style="margin:0;font-size:16px;color:var(--mut)">${T('Everything on CEFRprep, in four groups.', 'CEFRprep dagi hamma narsa toʻrt guruhda.')}</p><nav class="hjump" aria-label="${T('Groups', 'Guruhlar')}">${['ml', 'ex', 'tools', 'me'].map(k => { const [ic, h] = prepCats().head[k]; return `<button type="button" data-cat="${k}">${LIc(ic)}${esc(h)}</button>` }).join('')}</nav>${prepGroups({ all: 1 })}</div>`;
+      app.querySelectorAll('[data-cat]').forEach(a => a.onclick = () => { const t = app.querySelector('#cat-' + a.dataset.cat); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }) });
+      const t = id && app.querySelector('#cat-' + id); if (t) setTimeout(() => t.scrollIntoView({ block: 'start' }), 60);
+      return;
+    }
+    app.innerHTML = `<div style="max-width:1100px;margin:0 auto"><h1 style="margin-bottom:4px">${window.SITE === 'prep' ? T('All sections', 'Barcha boʻlimlar') : T('Tests', 'Testlar')}</h1><p class="note" style="margin:0;font-size:16px;color:var(--mut)">${T('Pick a section and start.', 'Boʻlimni tanlang va boshlang.')}</p>${hubCards({ title: '', practice: window.__czPractice !== false })}</div>`;
     const h = app.querySelector('.hub'); if (h) h.style.marginTop = '18px';
   };
 
@@ -162,18 +223,43 @@
     writing: 'tests', wtask: 'tests', wtest: 'tests', wres: 'tests', whist: 'tests', wtpl: 'tests', wdrill: 'tests', wbuild: 'tests',
     learn: 'learn', topic: 'learn', vocab: 'learn', practice: 'learn', plan: 'learn', cards: 'learn', pmock: 'learn', goal: 'learn', month: 'learn',
     grammar: 'learn', gram: 'learn', articles: 'learn', article: 'learn', podcasts: 'learn', pod: 'learn',
+    demo: 'tools', calc: 'tools', shadow: 'tools', predict: 'tools', tutor: 'tools',
+    today: 'tools', map: 'tools', mistakes: 'tools', level: 'tests', welcome: 'mock',
   };
+  if (window.SITE === 'prep') Object.assign(NG, { learn: 'tests', topic: 'tests', vocab: 'tests' });
   const NV = { reading: 'reading', rpart: 'reading', rtest: 'reading', rprem: 'reading', listening: 'listening', lpart: 'listening', ltest: 'listening', writing: 'writing', wtask: 'writing', wtest: 'writing', wres: 'writing', whist: 'writing', wtpl: 'writing', wdrill: 'writing', wbuild: 'writing', topic: 'learn', vocab: 'learn', cards: 'plan', goal: 'plan', month: 'plan', gram: 'grammar', article: 'articles', pod: 'podcasts' };
+  /* CEFRprep top nav: Bosh sahifa · Multilevel ▾ · Mashqlar ▾ · Vositalar ▾ · Mening rejam · Reyting · Premium · profile ▾ */
+  const PG = {
+    tests: 'ml', reading: 'ml', rpart: 'ml', rtest: 'ml', rprem: 'ml', listening: 'ml', lpart: 'ml', ltest: 'ml',
+    writing: 'ml', wtask: 'ml', wtest: 'ml', wres: 'ml', whist: 'ml', wtpl: 'ml', wdrill: 'ml', wbuild: 'ml', learn: 'ml', topic: 'ml', vocab: 'ml', pmock: 'ml',
+    grammar: 'ex', gram: 'ex', articles: 'ex', article: 'ex', podcasts: 'ex', pod: 'ex',
+    demo: 'tools', calc: 'tools', shadow: 'tools', predict: 'tools', tutor: 'tools', today: 'tools', map: 'tools', mistakes: 'tools', level: 'tools',
+    plan: 'plan', cards: 'plan', goal: 'plan', month: 'plan', leaders: 'leaders', premium: 'premium', account: 'me',
+  };
+  window.prepGroupOf = v => PG[v] || '';
+  function prepNav(view, it, dd) {
+    const C = prepCats(), g = PG[view] || '', prem = !!(window.pmIsPrem && window.pmIsPrem());
+    const li = ([go, ic, c, name, sub, pm]) => it(go, LIc(ic), c, name, sub, '', pm && !prem);
+    const all = (id, l) => `<button class="ddall" data-go="tests" data-id="${id}">${l} →</button>`;
+    return { g, html: `<button data-go="home" class="nt${view === 'home' ? ' on' : ''}">${T('Home', 'Bosh sahifa')}</button>`
+      + dd('ml', 'Multilevel', C.ml.map(li).join('') + C.mlx.map(li).join('') + all('ml', T('All sections', 'Barcha boʻlimlar')))
+      + dd('ex', T('Exercises', 'Mashqlar'), C.ex.map(li).join(''))
+      + (window.prepTools ? dd('tools', T('Tools', 'Vositalar'), prepTools().map(li).join('')) : '')
+      + `<button data-go="plan" class="nt nx${g === 'plan' ? ' on' : ''}">${T('My plan', 'Mening rejam')}</button>`
+      + `<button data-go="leaders" class="nt nx${g === 'leaders' ? ' on' : ''}">${T('Top', 'Reyting')}</button>`
+      + `<button data-go="premium" class="nt npm${g === 'premium' ? ' on' : ''}">${IC.star}Premium</button>` };
+  }
   function hubNav(view) {
-    const g = NG[view] || '', cv = NV[view] || view, me = window.ME && ME();
-    const it = (go, ic, c, name, sub, id) => `<button class="ddi${cv === go && !id ? ' on' : ''}" data-go="${go}"${id ? ` data-id="${id}"` : ''} role="menuitem"><span class="dic" style="--c:${c}">${ic}</span><span><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>`;
+    const g = (window.SITE === 'prep' ? PG[view] : NG[view]) || '', cv = NV[view] || view, me = window.ME && ME();
+    const it = (go, ic, c, name, sub, id, pm) => `<button class="ddi${cv === go && !id ? ' on' : ''}" data-go="${go}"${id ? ` data-id="${id}"` : ''} role="menuitem"><span class="dic" style="--c:${c}">${ic}</span><span><b>${esc(name)}${pm ? '<span class="xb">Premium</span>' : ''}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>`;
     const dd = (key, label, items, cls) => `<div class="dd${cls ? ' ' + cls : ''}"><button type="button" class="ddb${g === key ? ' on' : ''}" aria-haspopup="true" aria-expanded="false">${label}<svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="ddm" role="menu">${items}</div></div>`;
-    const tests = it('reading', IC.book, '#2f6fd6', 'Reading', T('30 tests · 5 parts', '30 ta test · 5 part'))
-      + it('listening', IC.head, '#14a39a', 'Listening', T('30 tests with audio', '30 ta test · audio bilan'))
-      + it('writing', IC.pen, '#e0702e', 'Writing', T('30 tests · feedback', '30 ta test · feedback'))
-      + (window.SITE === 'prep' ? '' : it('home', IC.mic, 'var(--blue)', 'Speaking mock', T('70 mocks · real format', '70 ta mock · haqiqiy format'), 'mock'))
+    const P = window.SITE === 'prep';
+    const tests = (P ? it('level', window.LI ? LI('flag') : '', '#0f2a4a', T('Level test', 'Daraja testi'), T('20 min · where you lose points', '20 daq · qayerda ball yoʻqotyapsiz')) : '') + it('reading', IC.book, '#2f6fd6', 'Reading', T('70 tests · 5 parts', '70 ta test · 5 part'))
+      + it('listening', IC.head, '#14a39a', 'Listening', T('70 tests with audio', '70 ta test · audio bilan'))
+      + it('writing', IC.pen, '#e0702e', 'Writing', T('70 tests · feedback', '70 ta test · feedback'))
+      + (P ? it('learn', IC.chat, '#9b4fc4', T('Speaking practice', 'Speaking mashqlari'), T('Topics, sample answers, words', 'Mavzular, namuna javoblar, soʻzlar')) : it('home', IC.mic, 'var(--blue)', 'Speaking mock', T('70 mocks · real format', '70 ta mock · haqiqiy format'), 'mock'))
       + `<button class="ddall" data-go="tests">${T('All sections', 'Barcha boʻlimlar')} →</button>`;
-    const learn = it('learn', IC.chat, '#9b4fc4', T('Speaking practice', 'Speaking mashqlari'), T('Topics, sample answers', 'Mavzular, namuna javoblar'))
+    const learn = (P ? '' : it('learn', IC.chat, '#9b4fc4', T('Speaking practice', 'Speaking mashqlari'), T('Topics, sample answers', 'Mavzular, namuna javoblar')))
       + it('plan', IC.cal, '#c2410c', T('My study plan', 'Mening rejam'), T('Daily tasks and word cards', 'Kunlik vazifa va soʻz kartalari'))
       + (window.RV && RV.grammar ? it('grammar', IC.gram, '#5b8def', T('Grammar', 'Grammatika'), T('30 lessons', '30 ta dars')) : '')
       + (window.RV && RV.articles ? it('articles', IC.news, '#0f8a5f', T('Articles', 'Maqolalar'), '150 · B1–C1') : '')
@@ -181,14 +267,18 @@
       + (window.__czPractice !== false && window.SITE !== 'prep' ? it('practice', IC.loop, '#5b5bd6', T('Practice mode', 'Mashq rejimi'), T('Mock parts one by one', 'Mock qismlari alohida')) : '');
     const ini = me ? esc(me.name.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase()) : '';
     const prof = `<div class="ddh">${me ? `<span class="av">${ini}</span><span><b>${esc(me.name)}</b><small>${T('Student', 'Oʻquvchi')}</small></span>` : `<span class="av">${IC.user}</span><span><b>${T('Guest', 'Mehmon')}</b><small>${T('Log in to save progress', 'Natijalar saqlanishi uchun kiring')}</small></span>`}</div>`
-      + it('account', IC.user, 'var(--plum)', me ? T('My profile', 'Mening profilim') : T('Log in', 'Kirish'), me ? T('Points, homework, Telegram', 'Ballar, vazifalar, Telegram') : T('With your group code', 'Guruh kodi bilan'))
+      + it('account', IC.user, 'var(--plum)', me ? T('My profile', 'Mening profilim') : T('Log in', 'Kirish'), me ? T('Points, homework, Telegram', 'Ballar, vazifalar, Telegram') : P ? T('With your phone number', 'Telefon raqam bilan') : T('With your group code', 'Guruh kodi bilan'))
+      + (P ? it('plan', IC.cal, '#c2410c', T('My study plan', 'Mening rejam'), T('Daily tasks and word cards', 'Kunlik vazifa va soʻz kartalari')) : '')
+      + (P ? it('premium', IC.star, '#b38f00', 'Premium', T('All tests, full mocks, plan', 'Barcha testlar, mocklar, reja')) : '')
       + it('leaders', IC.trophy, '#b45309', T('Leaderboard', 'Reyting'), T('Most active this week', 'Haftaning eng faollari'))
-      + `<div class="ddl"><span>${IC.globe}${T('Language', 'Til')}</span><button class="lang" id="langB" aria-label="Til / Language"><span class="${LANG() === 'uz' ? 'on' : ''}">UZ</span><span class="${LANG() === 'en' ? 'on' : ''}">EN</span></button></div>`
+      + `<div class="ddl"><span>${IC.globe}${T('Language', 'Til')}</span><button class="lang" id="langB" aria-label="Til / Language / Язык">${(window.SITE === 'prep' ? ['uz', 'en', 'ru'] : ['uz', 'en']).map(l => `<span data-l="${l}" class="${LANG() === l ? 'on' : ''}">${l.toUpperCase()}</span>`).join('')}</button></div>`
       + it('teacher', IC.teach, '#6f5f78', T('Teacher login', 'Oʻqituvchi kirishi'), '');
     const pbtn = me ? `<span class="av sm">${ini}</span><span class="pn">${esc(me.name.split(' ')[0])}</span>` : `<span class="av sm">${IC.user}</span><span class="pn">${T('Log in', 'Kirish')}</span>`;
+    if (P) { const N = prepNav(view, it, dd); return N.html + `<div class="dd ddp"><button type="button" class="ddb pbtn${N.g === 'me' ? ' on' : ''}" aria-haspopup="true" aria-expanded="false" aria-label="${T('Profile', 'Profil')}">${pbtn}<svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="ddm" role="menu">${prof}</div></div>` }
     return (window.SITE === 'prep' ? `<button data-go="home" class="nt${view === 'home' ? ' on' : ''}">${T('Home', 'Bosh sahifa')}</button>` : `<button data-go="home" class="nt${g === 'mock' ? ' on' : ''}">Mock</button>`)
-      + dd('tests', T('Tests', 'Testlar'), tests)
+      + dd('tests', P ? T('Practice', 'Mashq') : T('Tests', 'Testlar'), tests)
       + dd('learn', T('Learn', 'Oʻrganish'), learn)
+      + (window.prepTools ? dd('tools', T('Tools', 'Vositalar'), prepTools().map(([go, ic, c, name, sub]) => it(go, window.LI ? LI(ic) : '', c, name, sub)).join('')) : '')
       + `<button data-go="premium" class="nt npm${g === 'premium' ? ' on' : ''}">${IC.star}Premium</button>`
       + `<button data-go="leaders" class="nt${g === 'leaders' ? ' on' : ''}">${T('Top', 'Reyting')}</button>`
       + `<div class="dd ddp"><button type="button" class="ddb pbtn${g === 'me' ? ' on' : ''}" aria-haspopup="true" aria-expanded="false" aria-label="${T('Profile', 'Profil')}">${pbtn}<svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="ddm" role="menu">${prof}</div></div>`;

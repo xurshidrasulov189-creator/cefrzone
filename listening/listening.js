@@ -3,7 +3,7 @@
    Loaded after reading/reading.js (uses its CSS, RD and rdState for the Premium flag) and before the main script;
    uses the main script's helpers (exported to window) at call time: app, $, T, esc, rpc, ME, setMe, store, go, alertBox,
    skel, anim, cloudOn, isT, tpw, cefr, LANG. */
-const LS = { n: 30, cache: {}, me: null, E: null, timer: 0, au: null };
+const LS = { n: 70, cache: {}, me: null, E: null, timer: 0, au: null };
 const LS_P = {
   1: { en: 'Short replies', uz: 'Qisqa javoblar', d: ['Choose the best reply', 'Eng mos javobni tanlang'], lv: 'A2–B1', ic: '💬' },
   2: { en: 'Note completion', uz: 'Eslatmani toʻldirish', d: ['A talk: write a word or number', 'Nutq: soʻz yoki son yozing'], lv: 'B1', ic: '📝' },
@@ -13,7 +13,7 @@ const LS_P = {
   6: { en: 'Lecture: sentence completion', uz: 'Maʼruza: gapni toʻldirish', d: ['One word for each gap', 'Har bir boʻshliqqa bitta soʻz'], lv: 'C1', ic: '🎓' },
 };
 const LS_C = { 1: 'var(--a2)', 2: 'var(--b1)', 3: 'var(--b2)', 4: '#d97706', 5: 'var(--c1)', 6: 'var(--plum)' };
-const lsPN = p => (LANG() === 'en' ? LS_P[p].en : LS_P[p].uz);
+const lsPN = p => (LANG() !== 'uz' ? LS_P[p].en : LS_P[p].uz);
 const lsFree = () => (RD.cfg?.free ?? 3);
 const lsLocked = n => n > lsFree() && !RD.me?.premium;
 const lsFmt = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') };
@@ -135,7 +135,7 @@ RV.listening = async function () {
   <p class="note" style="margin:14px 0 0">🎧 ${T('Use headphones. Tests 1 and 2 are recordings of real mock exams; the other tests are new, written for CEFRprep in the same format.', 'Quloqchin taqing. 1 va 2-testlar haqiqiy mock imtihon yozuvlari; qolganlari xuddi shu formatda CEFR ZONE uchun yozilgan yangi testlar.')}</p>
   <h2>🧩 ${T('Practise by part', 'Partlar boʻyicha mashq')}</h2>
   <div class="rparts" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))">${[1, 2, 3, 4, 5, 6].map(p => `<button class="card rpc" style="--c:${LS_C[p]}" data-go="lpart" data-id="${p}"><span class="n">Part ${p}</span><b>${LS_P[p].ic} ${esc(lsPN(p))}</b><span class="note">${esc(T(...LS_P[p].d))} · ${LS_P[p].lv}</span><span class="note">${partDone(p)}/${LS.n} ${T('done', 'ishlandi')}</span><span class="tp"><i style="width:${partDone(p) / LS.n * 100}%"></i></span></button>`).join('')}</div>
-  <h2>🎧 ${T('Full mock tests', 'Toʻliq mock testlar')}</h2><p class="note" style="margin-top:-6px">${T('Like the real exam: the audio plays by itself, once, part after part. P1–P6 open one part with a player you can pause.', 'Haqiqiy imtihondek: audio oʻzi, bir marta, partma-part ijro etiladi. P1–P6 tugmalari bitta partni toʻxtatib boʻladigan pleer bilan ochadi.')}</p>
+  <h2>🎧 ${T('Full mock tests', 'Toʻliq mock testlar')}</h2><p class="note" style="margin-top:-6px">${T('Like the real exam: the audio plays by itself, part after part, and you can pause it with ⏸. P1–P6 open one part with a full player.', 'Haqiqiy imtihondek: audio oʻzi partma-part ijro etiladi, ⏸ bilan toʻxtatib turish mumkin. P1–P6 tugmalari bitta partni toʻliq pleer bilan ochadi.')}</p>
   <div class="rtests">${Array.from({ length: LS.n }, (_, i) => testCard(i + 1)).join('')}</div>
   <h2>📥 ${T('Materials to download', 'Yuklab olish uchun materiallar')}</h2><p class="note" style="margin-top:-6px">${T('Each file has the question paper, the answer key with explanations, the full transcript and the word list. Open it and choose "Save as PDF".', 'Har bir faylda savollar, izohli javoblar, toʻliq transkript va soʻzlar roʻyxati bor. Faylni oching va «PDF sifatida saqlash» ni tanlang.')}</p>
   <div class="rdl">${Array.from({ length: LS.n }, (_, i) => { const n = i + 1, lk = lsLocked(n); return `<div class="card"><span style="font-size:24px">🎧</span><b>Listening Test ${n}</b>${lk ? `<button data-go="premium">🔒 Premium</button>` : `<button class="pri" data-lspdf="${n}">⬇ PDF</button>`}</div>` }).join('')}</div>`;
@@ -203,14 +203,14 @@ function lsNeedTap() {
   document.body.appendChild(d); d.querySelector('#lsTap').onclick = () => { d.remove(); LS.au.play().catch(() => { }) };
 }
 function lsBarHTML(E) {
-  if (E.mode === 'mock' && !E.rev) return `<div class="lbar" id="lsBar"><span class="lv">🔊 <span id="lsNow">${E.ap ? 'Part ' + E.ap : ''}</span></span><span class="pg"><i id="lsPg"></i></span><span class="tt" id="lsTt">0:00</span></div>`;
+  if (E.mode === 'mock' && !E.rev) return `<div class="lbar" id="lsBar"><button id="lsPP" aria-label="${T('Pause / play', 'Toʻxtatish / davom ettirish')}" title="${T('Pause / play', 'Toʻxtatish / davom ettirish')}">${LS.au && !LS.au.paused ? '⏸' : '▶'}</button><span class="lv">🔊 <span id="lsNow">${E.ap ? 'Part ' + E.ap : ''}</span></span><span class="pg"><i id="lsPg"></i></span><span class="tt" id="lsTt">0:00</span></div>`;
   return `<div class="lbar" id="lsBar"><button id="lsPP" aria-label="Play">▶</button><button class="g" id="lsBk" title="−5 s">↺ 5</button><span class="pg" id="lsPgW" title="${T('Jump', 'Oʻtish')}"><i id="lsPg"></i></span><span class="tt" id="lsTt">0:00</span><select id="lsSp" style="width:auto;min-height:34px;padding:2px 6px;font-size:13px" aria-label="Speed"><option value="1">1×</option><option value="0.9">0.9×</option><option value="0.8">0.8×</option></select></div>`;
 }
 function lsWireBar(E) {
   const a = lsAudio(), pg = $('#lsPg'), tt = $('#lsTt');
-  const upd = () => { if (LS.stopAt && a.currentTime > LS.stopAt) { LS.stopAt = 0; a.pause() } if (!pg || !a.duration) return; pg.style.width = (a.currentTime / a.duration * 100) + '%'; tt.textContent = lsFmt(a.currentTime) + ' / ' + lsFmt(a.duration); const pp = $('#lsPP'); if (pp) pp.textContent = a.paused ? '▶' : '⏸'; lsHiTr(E, a.currentTime) };
+  const upd = () => { if (LS.stopAt && a.currentTime > LS.stopAt) { LS.stopAt = 0; a.pause() } const p0 = $('#lsPP'); if (p0) { p0.textContent = a.paused ? '▶' : '⏸'; p0.disabled = E.mode === 'mock' && !E.rev && !E.ap } if (!pg || !a.duration) return; pg.style.width = (a.currentTime / a.duration * 100) + '%'; tt.textContent = lsFmt(a.currentTime) + ' / ' + lsFmt(a.duration); const pp = $('#lsPP'); if (pp) pp.textContent = a.paused ? '▶' : '⏸'; lsHiTr(E, a.currentTime) };
   a.ontimeupdate = upd; a.onplay = a.onpause = upd;
-  const pp = $('#lsPP'); if (pp) pp.onclick = () => { if (a.paused) a.play().catch(() => { }); else a.pause() };
+  const pp = $('#lsPP'); if (pp) pp.onclick = e => { e.preventDefault(); e.stopPropagation(); if (E.mode === 'mock' && !E.rev && !E.ap) return; if (a.paused) a.play().catch(() => lsNeedTap()); else { a.pause(); if (E.mode === 'mock' && !E.rev && E.ap) { E.apos = a.currentTime; store.set('lscur', { k: E.key, ans: E.ans, start: E.start, ap: E.ap, apos: E.apos, endAt: E.endAt }) } } upd() };
   const bk = $('#lsBk'); if (bk) bk.onclick = () => { a.currentTime = Math.max(0, a.currentTime - 5) };
   const w = $('#lsPgW'); if (w) w.onclick = e => { const r = w.getBoundingClientRect(); if (a.duration) a.currentTime = (e.clientX - r.left) / r.width * a.duration };
   const sp = $('#lsSp'); if (sp) { sp.value = String(a.playbackRate || 1); sp.onchange = () => { a.playbackRate = +sp.value } }
@@ -229,10 +229,12 @@ function lsRender() {
   const x = document.querySelector('.rx') || (() => { const d = document.createElement('div'); d.className = 'rx lx'; document.body.appendChild(d); return d })();
   document.body.classList.add('rdx-on');
   const sc = x.querySelector('#rxA')?.scrollTop || 0, same = x.dataset.cur === String(E.cur);
+  if (!E.rev) rdHlSave(E);
   x.dataset.cur = E.cur;
-  x.innerHTML = `<div class="rx-top"><b>Listening Test ${t.id}</b>${tabs}${lsBarHTML(E)}<span class="sp"></span>${E.rev ? `<span class="pill" style="background:var(--acc);color:var(--acc-ink)">${E.score}/${E.tot}</span><button id="rxRes">📊 ${T('Result', 'Natija')}</button><button id="rxClose">✕</button>` : `${E.mode === 'mock' ? `<span class="tm" id="rxTm" title="${T('Time to check after the audio', 'Audiodan keyin tekshirish vaqti')}">${E.endAt ? '--:--' : '🎧'}</span>` : `<span class="tm" id="rxTm">--:--</span>`}<button class="pri" id="rxSub">${T('Finish', 'Yakunlash')}</button><button id="rxClose" title="${T('Leave', 'Chiqish')}">✕</button>`}</div>
+  x.innerHTML = `<div class="rx-top"><b>Listening Test ${t.id}</b>${tabs}${lsBarHTML(E)}<span class="sp"></span>${E.rev ? `<span class="pill" style="background:var(--acc);color:var(--acc-ink)">${E.score}/${E.tot}</span><button id="rxRes">📊 ${T('Result', 'Natija')}</button><button id="rxClose">✕</button>` : `${E.mode === 'mock' ? `<span class="tm" id="rxTm" title="${T('Time to check after the audio', 'Audiodan keyin tekshirish vaqti')}">${E.endAt ? '--:--' : '🎧'}</span>` : `<span class="tm" id="rxTm">--:--</span>`}<button id="rxClose" title="${T('Leave', 'Chiqish')}">✕</button>`}</div>
    <div class="rx-body one"><div class="rx-pane" id="rxA">${lsPartHTML(E, P)}</div></div>
-   <div class="rx-nav" data-cur="${E.cur}"><span class="lbl">${E.rev ? T('Tap a number to see why', 'Izoh uchun raqamni bosing') : T('Answered', 'Javob berilgan') + ': ' + qs.filter(q => E.ans[q]).length + '/' + qs.length}</span>${qs.map(navBtn).join('')}</div>`;
+   <div class="rx-nav" data-cur="${E.cur}"><span class="lbl">${E.rev ? T('Tap a number to see why', 'Izoh uchun raqamni bosing') : T('Answered', 'Javob berilgan') + ': ' + qs.filter(q => E.ans[q]).length + '/' + qs.length}</span>${qs.map(navBtn).join('')}${E.rev ? '' : `<button class="rx-fin" id="rxSub">✅ ${T('Finish test', 'Testni yakunlash')}</button>`}</div><button id="rxHl" type="button">🖍 ${T('Highlight', 'Belgilash')}</button>`;
+  if (!E.rev) rdHlRestore(x, E);
   if (same) x.querySelector('#rxA').scrollTop = sc;
   x.querySelectorAll('[data-rp]').forEach(b => b.onclick = () => { E.cur = +b.dataset.rp; lsRender() });
   x.querySelectorAll('[data-rq]').forEach(b => b.onclick = () => { const q = +b.dataset.rq, p = lsPartOf(t, q).n; if (E.mode === 'part' && p !== E.part) return; if (p !== E.cur) { E.cur = p; lsRender() } if (E.rev) lsExplain(q); else lsFocus(q) });
@@ -244,13 +246,14 @@ function lsRender() {
     x.querySelectorAll('input.rg').forEach(i => i.oninput = () => { const v = i.value.trim(); if (v) E.ans[i.dataset.q] = v; else delete E.ans[i.dataset.q]; save() });
     x.querySelectorAll('input[type=radio]').forEach(i => i.onchange = () => { E.ans[i.dataset.q] = i.value; save() });
     x.querySelectorAll('select.rsel').forEach(s => s.onchange = () => { if (s.value) E.ans[s.dataset.q] = s.value; else delete E.ans[s.dataset.q]; save() });
-    $('#rxSub').onclick = () => { const left = qs.filter(q => !E.ans[q]).length; if (left && !confirm(T(`${left} questions have no answer. Finish anyway?`, `${left} ta savolga javob berilmagan. Baribir yakunlaysizmi?`))) return; lsSubmit() };
-    $('#rxClose').onclick = () => { if (confirm(T('Leave the test? Your answers are kept on this device.', 'Testdan chiqasizmi? Javoblaringiz shu qurilmada saqlanadi.'))) { lsClose(); go(E.back, E.backId) } };
+    $('#rxSub').onclick = async () => { const left = qs.filter(q => !E.ans[q]).length; if (left && !await lsAsk(T(`${left} questions have no answer. Finish anyway?`, `${left} ta savolga javob berilmagan. Baribir yakunlaysizmi?`), T('Finish', 'Yakunlash'), T('Back to the test', 'Testga qaytish'))) return; lsSubmit() };
+    $('#rxClose').onclick = async () => { if (await lsAsk(T('Leave the test? The audio stops. Your answers are kept on this device.', 'Testdan chiqasizmi? Audio toʻxtaydi. Javoblaringiz shu qurilmada saqlanadi.'), T('Leave', 'Chiqish'), T('Stay', 'Qolish'))) { lsClose(); go(E.back, E.backId) } };
   } else {
     $('#rxClose').onclick = () => { lsClose(); go(E.back, E.backId) };
     const r = $('#rxRes'); if (r) r.onclick = () => { lsClose(); lsResult() };
   }
   if (E.mode === 'part' || E.rev) { if (!E.rev || E.mode === 'part' || E.cur) { const a = lsAudio(), want = new URL(P.audio, location.href).href; if (a.src !== want) { a.pause(); lsPlayPart(P, 0, false) } } }
+  rdHlBind(x, E);
   lsWireBar(E);
   lsTick();
 }
@@ -275,6 +278,15 @@ function lsMockPlay(from, at) {
   const keep = () => { if (LS.E !== E || E.rev || !E.ap) return; E.apos = a.currentTime; if (Math.round(a.currentTime) % 3 === 0) store.set('lscur', { k: E.key, ans: E.ans, start: E.start, ap: E.ap, apos: E.apos, endAt: E.endAt }) };
   a.addEventListener('timeupdate', keep);
 }
+function lsAsk(msg, yes, no) {
+  return new Promise(res => {
+    document.querySelector('.lask')?.remove();
+    const d = document.createElement('div'); d.className = 'lstart lask';
+    d.innerHTML = `<div class="card"><p style="font-size:17px;line-height:1.5;margin:4px 0 14px">${esc(msg)}</p><div class="row" style="justify-content:center"><button class="pri big" data-a="1">${esc(yes)}</button><button class="big" data-a="0">${esc(no)}</button></div></div>`;
+    d.onclick = e => { const b = e.target.closest('[data-a]'); if (!b && e.target !== d) return; d.remove(); res(!!b && b.dataset.a === '1') };
+    document.body.appendChild(d);
+  });
+}
 function lsClose() { lsStop(); document.querySelector('.rx')?.remove(); document.querySelector('.rmod')?.remove(); document.querySelector('.lstart')?.remove() }
 
 RV.ltest = async function (id) {
@@ -295,7 +307,7 @@ RV.ltest = async function (id) {
   lsRender();
   const d = document.createElement('div'); d.className = 'lstart';
   const rs = resume && cur.ap;
-  d.innerHTML = `<div class="card"><div style="font-size:46px">🎧</div><h2 style="margin:6px 0">Listening Test ${n}</h2><p style="font-size:17px;line-height:1.55">${T('6 parts, 35 questions. Each recording is played twice and the audio does not stop, like the real exam. Before each part you have time to read the questions. After the last part you get 3 minutes to check.', '6 ta part, 35 ta savol. Har bir yozuv ikki marta eshittiriladi va audio toʻxtamaydi, xuddi haqiqiy imtihondagidek. Har bir partdan oldin savollarni oʻqish uchun vaqt beriladi. Oxirgi partdan keyin tekshirish uchun 3 daqiqa bor.')}</p>
+  d.innerHTML = `<div class="card"><div style="font-size:46px">🎧</div><h2 style="margin:6px 0">Listening Test ${n}</h2><p style="font-size:17px;line-height:1.55">${T('6 parts, 35 questions. Each recording is played twice, like the real exam. You can pause the audio with the ⏸ button at the top. Before each part you have time to read the questions. After the last part you get 3 minutes to check.', '6 ta part, 35 ta savol. Har bir yozuv ikki marta eshittiriladi, xuddi haqiqiy imtihondagidek. Audioni yuqoridagi ⏸ tugmasi bilan toʻxtatib turish mumkin. Har bir partdan oldin savollarni oʻqish uchun vaqt beriladi. Oxirgi partdan keyin tekshirish uchun 3 daqiqa bor.')}</p>
    <p class="note">🔊 ${T('Put on headphones and check the volume.', 'Quloqchin taqing va ovoz balandligini tekshiring.')}</p><button class="pri big" id="lsGo">▶ ${rs ? T('Continue from Part ', 'Davom etish: Part ') + cur.ap : T('Start the test', 'Testni boshlash')}</button></div>`;
   document.body.appendChild(d);
   d.querySelector('#lsGo').onclick = () => { d.remove(); if (!rs) E.start = Date.now(); lsMockPlay(rs ? cur.ap : 1, rs ? Math.max(0, (cur.apos || 0) - 3) : 0) };
@@ -320,7 +332,7 @@ function lsResult() {
   const E = LS.E; if (!E || !E.rev) return go('listening');
   const t = E.t, parts = E.mode === 'mock' ? t.parts : [t.parts[E.part - 1]];
   const wrong = lsQsOf(E).filter(q => !lsOk(t, q, E.ans[q]));
-  const pct = Math.round(E.score / E.tot * 100), s75 = Math.round(E.score / 35 * 75);
+  const pct = Math.round(E.score / E.tot * 100), s75 = (window.cz75 ? cz75(E.score, 35) : (window.cz75 ? cz75(E.score, 35) : Math.round(E.score / 35 * 75)));
   const bars = parts.map(P => { const q = lsQs(P), c = q.filter(x => lsOk(t, x, E.ans[x])).length; return `<div><span>Part ${P.n}</span><i><b style="width:${c / q.length * 100}%"></b></i><span><b>${c}</b>/${q.length}</span></div>` }).join('');
   const words = parts.flatMap(P => (P.words || []).map((w, i) => Object.assign({ id: 'l:' + t.id + ':' + P.n + ':' + i }, w)));
   const me = ME();
@@ -353,9 +365,20 @@ function lsExplain(q) {
    ${A.note ? `<div class="box"><small>✍️ ${T('What to write while listening', 'Tinglayotganda nima yozish kerak')}</small>${esc(A.note)}</div>` : ''}
    <div class="row" style="margin-top:10px"><button id="rmX2">${T('Close', 'Yopish')}</button></div></div>`;
   document.body.appendChild(m);
-  const close = () => m.remove();
+  const pl = m.querySelector('#rmPlay'), a = lsAudio();
+  let mine = false; /* this window started the audio: its button now pauses / resumes it */
+  const sync = () => { if (!pl || !document.body.contains(pl)) { a.removeEventListener('play', sync); a.removeEventListener('pause', sync); return } if (!mine) return; pl.textContent = a.paused ? '▶ ' + T('Continue', 'Davom ettirish') : '⏸ ' + T('Pause', 'Toʻxtatish') };
+  const close = () => { if (mine && !a.paused) { a.pause(); LS.stopAt = 0 } m.remove() };
   m.onclick = e => { if (e.target === m) close() }; m.querySelector('#rmX').onclick = close; m.querySelector('#rmX2').onclick = close;
-  const pl = m.querySelector('#rmPlay'); if (pl) pl.onclick = () => { if (E.cur !== P.n) { E.cur = P.n; lsRender() } lsPlayPart(P, Math.max(0, A.t - 1), true); pl.textContent = '⏸ ' + T('Playing…', 'Ijro etilmoqda…'); LS.stopAt = A.t + 25 };
+  if (pl) {
+    a.addEventListener('play', sync); a.addEventListener('pause', sync);
+    pl.onclick = () => {
+      if (mine && !a.paused) { a.pause(); return }
+      if (mine && LS.stopAt && a.currentTime < LS.stopAt) { a.play().catch(() => { }); return }
+      if (E.cur !== P.n) { E.cur = P.n; lsRender() }
+      mine = true; lsPlayPart(P, Math.max(0, A.t - 1), true); LS.stopAt = A.t + 25; pl.textContent = '⏸ ' + T('Pause', 'Toʻxtatish');
+    };
+  }
   document.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', k) } });
 }
 
@@ -378,11 +401,11 @@ async function lsPrint(n, btn) {
   const key = t.parts.map(P => `<h3>Part ${P.n}</h3><table><tr><th>Q</th><th>${T('Answer', 'Javob')}</th><th>${T('Explanation', 'Izoh')}</th></tr>${lsQs(P).map(q => { const A = t.ans[q]; return `<tr><td><b>${q}</b></td><td><b>${esc(A.a.slice(0, 3).join(' / '))}</b></td><td>${esc(A.uz || '')}${A.ev ? `<br><i>${esc(A.ev)}</i>` : ''}</td></tr>` }).join('')}</table><h4>${T('Words', 'Yangi soʻzlar')}</h4><table>${(P.words || []).map(w => `<tr><td><b>${esc(w.en)}</b></td><td>${esc(w.pos)}</td><td>${esc(w.uz)}</td></tr>`).join('')}</table>`).join('');
   const tr = t.parts.map(P => `<h3>Part ${P.n}</h3>` + P.script.map(s => `<p>${s.sp ? `<b>${esc(s.sp)}:</b> ` : ''}${esc(s.text)}</p>`).join('')).join('');
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>CEFRprep - Listening Test ${n}</title><style>@page{size:A4;margin:14mm}body{font:12.5px/1.5 Onest,Arial,sans-serif;color:#0f2a4a}h1{font-size:22px;margin:0 0 4px;color:#0f2a4a}h2{font-size:17px;margin:18px 0 6px;color:#1b5fa8;border-bottom:2px solid #3ddc97;padding-bottom:3px;break-after:avoid}h3{font-size:14px;margin:12px 0 4px}h4{margin:10px 0 4px}p{margin:0 0 7px}.o{margin-left:18px}.ins{background:#f1e6f7;padding:6px 10px;border-radius:6px}table{width:100%;border-collapse:collapse;margin:4px 0 10px}td,th{border:1px solid #d9c9e3;padding:4px 6px;text-align:left;vertical-align:top}.pb{break-before:page}.hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #340040;padding-bottom:6px;margin-bottom:10px}svg{width:100%;height:auto}</style></head><body>
-   <div class="hd"><div><h1>Multilevel Listening Test ${n}</h1><div>6 parts · 35 questions · ~35 minutes</div></div><div style="text-align:right"><b>CEFRprep</b><br>Listening</div></div>${t.parts.map(part).join('')}
+   <div class="hd"><div><h1>Multilevel Listening Test ${n}</h1><div>6 parts · 35 questions · ~35 minutes</div></div><div style="text-align:right"><b>CEFRprep</b><br><span style="font-size:9.5px;color:#5b6b80">by Xurshidbek Rasulov</span><br>Listening</div></div>${t.parts.map(part).join('')}
    <div class="pb"></div><h1>${T('Answer key and explanations', 'Javoblar va izohlar')}</h1>${key}<div class="pb"></div><h1>${T('Transcript', 'Transkript')}</h1>${tr}</body></html>`;
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
-  f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
-  setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print() } catch (e) { const w = window.open('', '_blank'); if (w) { w.document.write(html); w.document.close() } } setTimeout(() => f.remove(), 60000) }, 600);
+  f.contentDocument.open(); f.contentDocument.write(window.wmHTML ? wmHTML(html) : html); f.contentDocument.close();
+  setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print() } catch (e) { const w = window.open('', '_blank'); if (w) { w.document.write(window.wmHTML ? wmHTML(html) : html); w.document.close() } } setTimeout(() => f.remove(), 60000) }, 600);
 }
 
 /* ---------- teacher: Listening results ---------- */
@@ -394,7 +417,7 @@ RV.lres = async function () {
   app.innerHTML = `<h1>🎧 Listening ${T('results', 'natijalari')}</h1>
   <div class="stats"><div class="card stat" style="--c:var(--blue)"><div class="big2">${L.length}</div><div class="note">${T('attempts (120 days)', 'urinish (120 kun)')}</div></div><div class="card stat" style="--c:var(--a2)"><div class="big2">${people}</div><div class="note">${T('students', 'oʻquvchi')}</div></div><div class="card stat" style="--c:var(--c1)"><div class="big2">${avg}</div><div class="note">${T('average mock score /35', 'oʻrtacha mock /35')}</div></div></div>
   <div class="card" style="margin-top:16px"><div class="row" style="margin-bottom:10px"><input id="lq" placeholder="${T('Search by name or phone', 'Ism yoki telefon boʻyicha qidirish')}" style="flex:1;min-width:200px"><select id="lm" style="width:auto"><option value="">${T('All', 'Hammasi')}</option><option value="mock">Mock</option><option value="part">Part</option></select></div>
-  ${L.length ? `<table class="tbl stack" id="lt"><tr><th>${T('Student', 'Oʻquvchi')}</th><th>Test</th><th>${T('Result', 'Natija')}</th><th>${T('Time', 'Vaqt')}</th><th>${T('Date', 'Sana')}</th><th></th></tr>${L.map(r => `<tr data-n="${esc((r.name + ' ' + (r.phone || '')).toLowerCase())}" data-m="${r.m}"><td><b>${esc(r.name)}</b>${r.prem ? ' <span class="pill rprem" style="font-size:11px">⭐</span>' : ''}<div class="note" style="font-size:13px">${esc([r.group, r.phone ? '+' + r.phone : ''].filter(Boolean).join(' · '))}</div></td><td>Test ${r.t} · ${r.m === 'mock' ? 'Mock' : 'Part ' + r.p}</td><td><b>${r.c}/${r.n}</b>${r.m === 'mock' ? ` <span class="note">≈${Math.round(r.c / 35 * 75)}/75</span>` : ''}</td><td>${lsFmt(r.secs)}</td><td>${new Date(r.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</td><td><button data-lr="${r.id}">${T('Answers', 'Javoblar')}</button></td></tr>`).join('')}</table>` : `<p class="note">${T('No Listening attempts yet.', 'Hali Listening urinishlari yoʻq.')}</p>`}</div>`;
+  ${L.length ? `<table class="tbl stack" id="lt"><tr><th>${T('Student', 'Oʻquvchi')}</th><th>Test</th><th>${T('Result', 'Natija')}</th><th>${T('Time', 'Vaqt')}</th><th>${T('Date', 'Sana')}</th><th></th></tr>${L.map(r => `<tr data-n="${esc((r.name + ' ' + (r.phone || '')).toLowerCase())}" data-m="${r.m}"><td><b>${esc(r.name)}</b>${r.prem ? ' <span class="pill rprem" style="font-size:11px">⭐</span>' : ''}<div class="note" style="font-size:13px">${esc([r.group, r.phone ? '+' + r.phone : ''].filter(Boolean).join(' · '))}</div></td><td>Test ${r.t} · ${r.m === 'mock' ? 'Mock' : 'Part ' + r.p}</td><td><b>${r.c}/${r.n}</b>${r.m === 'mock' ? ` <span class="note">≈${(window.cz75 ? cz75(r.c, 35) : Math.round(r.c / 35 * 75))}/75</span>` : ''}</td><td>${lsFmt(r.secs)}</td><td>${new Date(r.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</td><td><button data-lr="${r.id}">${T('Answers', 'Javoblar')}</button></td></tr>`).join('')}</table>` : `<p class="note">${T('No Listening attempts yet.', 'Hali Listening urinishlari yoʻq.')}</p>`}</div>`;
   const filt = () => { const q = $('#lq').value.toLowerCase().trim(), m = $('#lm').value; app.querySelectorAll('#lt tr[data-n]').forEach(tr => tr.classList.toggle('hide', !!(q && !tr.dataset.n.includes(q)) || !!(m && tr.dataset.m !== m))) };
   $('#lq').oninput = filt; $('#lm').onchange = filt;
   app.querySelectorAll('[data-lr]').forEach(b => b.onclick = async () => {
