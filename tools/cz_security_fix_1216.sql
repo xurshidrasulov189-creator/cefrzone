@@ -281,8 +281,16 @@ begin
     if not st_may_claim(s) then raise exception 'pin reset needed: ask your teacher'; end if;
     update students set pin_hash = extensions.crypt(p_pin, extensions.gen_salt('bf')), pin_reset_at = null
      where id = s.id returning * into s; isnew := true;
-  elsif s.pin_hash is distinct from extensions.crypt(p_pin, s.pin_hash) then
-    raise exception 'wrong pin';
+  else
+    -- PIN guessing limit (2026-12-16 review): 8 wrong PINs per account in 15 min, 100 tries per address an hour.
+    -- Wrong answers are RETURNED ({error}), not raised, so the counters are kept (a raise would roll them back).
+    -- The site already shows {error:'locked', mins} as "Juda koʻp notoʻgʻri PIN. N daqiqadan keyin..." (reading.js stLogin).
+    if rate_add('pin:' || s.id, 900, 0) >= 8 then return jsonb_build_object('error', 'locked', 'mins', 15); end if;
+    if rate_add('pin:ip:' || md5(coalesce(att_ip(), '?')), 3600, 1) > 100 then return jsonb_build_object('error', 'locked', 'mins', 60); end if;
+    if s.pin_hash is distinct from extensions.crypt(p_pin, s.pin_hash) then
+      perform rate_add('pin:' || s.id, 900, 1);
+      return jsonb_build_object('error', 'wrong pin');
+    end if;
   end if;
   return jsonb_build_object('sid', s.id, 'name', s.name, 'group', g.name, 'new', isnew);
 end $$;
@@ -466,7 +474,7 @@ begin
             else 'nm:' || lower(regexp_replace(trim(coalesce(d->>'student', '')), '\s+', ' ', 'g')) || '|' || coalesce(ip, '') end;
   if rate_add('sa:k:' || md5(k), 3600, 1) > 6 then raise exception 'busy'; end if;
   if ip is not null and rate_add('sa:ip:' || md5(ip), 3600, 1) > 60 then raise exception 'busy'; end if;
-  if rate_add('sa:all', 3600, 1) > 400 then raise exception 'busy'; end if;
+  if rate_add('sa:all', 3600, 1) > 2000 then raise exception 'busy'; end if;
   if inl > 0 and rate_add('sa:b64:h', 3600, inl) > 25000000 then raise exception 'busy'; end if;
   if inl > 0 and rate_add('sa:b64:d', 86400, inl) > 100000000 then raise exception 'busy'; end if;
   insert into attempts (id, data) values (p_id, d);
