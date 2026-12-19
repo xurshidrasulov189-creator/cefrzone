@@ -29,6 +29,15 @@
 --  7. app_fb.fn_url endi CEFR ZONE loyihasining student-bot funksiyasiga koʻrsatadi (oldin CEFRprep loyihasiga edi).
 -- Oxirida faqat oʻqiydigan holat soʻrovi chiqadi.
 
+-- 2026-12-19: bu fayl CEFRprep bazasida ishga tushirilib, u yerda login buzilgan edi. Endi CEFRprep bazasida
+-- (student_sessions jadvali / student_login2 funksiyasi bor joyda) hech narsa oʻzgartirmasdan toʻxtaydi.
+do $$
+begin
+  if to_regclass('public.student_sessions') is not null or to_regprocedure('public.student_login2(text,text)') is not null then
+    raise exception 'Bu CEFR ZONE fayli. Siz CEFRprep bazasidasiz: bu yerda ishga tushirmang (hech narsa oʻzgarmadi).';
+  end if;
+end $$;
+
 create extension if not exists pgcrypto with schema extensions;
 
 -- =====================================================================
